@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="shuffle_all"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_shuffle"
+        android:shortcutShortLabel="@string/shortcut_shuffle">
+        <intent
+            android:action="com.verse.music.action.SHUFFLE_ALL"
+            android:targetPackage="com.verse.music"
+            android:targetClass="com.verse.music.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="favorites"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_favorite"
+        android:shortcutShortLabel="@string/shortcut_favorites">
+        <intent
+            android:action="com.verse.music.action.FAVORITES"
+            android:targetPackage="com.verse.music"
+            android:targetClass="com.verse.music.MainActivity" />
+    </shortcut>
+</shortcuts>

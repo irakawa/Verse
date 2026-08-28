@@ -1,0 +1,23 @@
+*.iml
+.gradle/
+.kotlin/
+local.properties
+.idea/
+build/
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.idsig
+
+# Local release credentials and machine-specific configuration
+keystore.properties
+*.keystore
+*.jks
+local.properties
+
+# Internal planning material; not part of the public product source
+DARK_CINEMATIC_EDITORIAL.md
+
+# Signing secrets must never enter version control.

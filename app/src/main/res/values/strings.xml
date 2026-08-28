@@ -1,0 +1,261 @@
+<resources>
+    <string name="app_name">Verse</string>
+
+
+    <string name="nav_home">Home</string>
+    <string name="nav_search">Search</string>
+
+
+    <string name="tab_songs">Songs</string>
+    <string name="tab_albums">Albums</string>
+    <string name="tab_artists">Artists</string>
+    <string name="tab_playlists">Playlists</string>
+    <string name="tab_folders">Folders</string>
+    <string name="tab_genres">Genres</string>
+    <string name="genre_none">Unknown genre</string>
+
+
+    <string name="selection_count">%1$d selected</string>
+    <string name="select_all">Select all</string>
+    <string name="bulk_trash_title">Move to trash</string>
+    <string name="bulk_trash_body">%1$d songs will be moved to trash. You can restore them from the Files app within 30 days.</string>
+
+
+    <string name="smart_most_played">Most Played</string>
+    <string name="smart_recently_played">Recently Played</string>
+    <string name="smart_recently_added">Recently Added</string>
+    <string name="smart_never_played">Never Played</string>
+    <string name="smart_empty_title">Nothing here yet</string>
+    <string name="smart_empty_body">This list will fill up as you listen to music.</string>
+    <string name="search_lyrics_section">Matches in lyrics</string>
+    <string name="lyrics_offset_label">Lyrics timing</string>
+    <string name="lyrics_fullscreen">Full-screen lyrics</string>
+    <string name="lyrics_exit_fullscreen">Exit full screen</string>
+
+
+    <string name="action_import_lyrics">Import lyrics file (.lrc)</string>
+    <string name="lyrics_import_done">Lyrics imported</string>
+    <string name="lyrics_import_failed">Could not read the lyrics file</string>
+    <string name="action_edit_tags">Edit</string>
+    <string name="edit_tags_title">Edit Tags</string>
+    <string name="edit_field_title">Title</string>
+    <string name="edit_field_artist">Artist</string>
+    <string name="edit_field_album">Album</string>
+    <string name="edit_change_cover">Change artwork</string>
+    <string name="edit_save">Save</string>
+    <string name="edit_saved">Saved — updating library</string>
+    <string name="edit_failed">Could not write — the file may be protected</string>
+
+
+    <string name="settings_section_backup">Backup</string>
+    <string name="backup_export">Export backup</string>
+    <string name="backup_export_body">Playlists, favorites and settings in one file</string>
+    <string name="backup_import">Restore backup</string>
+    <string name="backup_import_body">Adds to existing data; nothing is deleted</string>
+    <string name="backup_export_done">Backup saved</string>
+    <string name="backup_import_done">Restored: %1$d playlists, %2$d favorites</string>
+    <string name="backup_failed">Operation failed — the file could not be read or written</string>
+
+
+    <string name="widget_description">Artwork and playback controls</string>
+    <string name="shortcut_shuffle">Shuffle</string>
+    <string name="shortcut_favorites">Favorites</string>
+
+
+    <string name="stats_title">Statistics</string>
+    <string name="stats_settings_body">Your listening habits</string>
+    <string name="stats_period_week">7 days</string>
+    <string name="stats_period_month">30 days</string>
+    <string name="stats_period_all">All time</string>
+    <string name="stats_listen_time">listening (approx.)</string>
+    <string name="stats_play_count">plays</string>
+    <string name="stats_distinct_songs">different songs</string>
+    <string name="stats_top_songs">Most played songs</string>
+    <string name="stats_top_artists">Most played artists</string>
+    <string name="stats_top_albums">Most played albums</string>
+    <string name="stats_plays">%1$d plays</string>
+    <string name="stats_empty_title">No data yet</string>
+    <string name="stats_empty_body">No listening history was found for this period. It will appear as you listen.</string>
+
+    <string name="queue_save_playlist">Save queue as playlist</string>
+    <string name="speed_title">Playback speed</string>
+    <string name="close">Close</string>
+
+    <string name="share_lyric_card">Share lyric card</string>
+    <string name="share_failed">Could not create the card</string>
+    <string name="action_set_ringtone">Set as ringtone</string>
+    <string name="ringtone_done">Ringtone set</string>
+    <string name="ringtone_failed">Could not set the ringtone</string>
+    <string name="ringtone_permission_hint">Allow Verse to modify system settings, then try again.</string>
+    <string name="info_quality">Quality</string>
+    <string name="info_lossless">Lossless</string>
+
+    <string name="songs_count">%1$d songs</string>
+    <string name="albums_count">%1$d albums</string>
+    <string name="play_all">Play</string>
+    <string name="shuffle_all">Shuffle</string>
+
+
+    <string name="sort_title">Sort</string>
+    <string name="sort_by_title">Title</string>
+    <string name="sort_by_artist">Artist</string>
+    <string name="sort_by_album">Album</string>
+    <string name="sort_by_duration">Duration</string>
+    <string name="sort_by_date_added">Date added</string>
+    <string name="sort_by_date_modified">Date modified</string>
+    <string name="sort_custom">Custom order</string>
+    <string name="sort_direction_asc">Ascending</string>
+    <string name="sort_direction_desc">Descending</string>
+    <string name="drag_handle">Drag to reorder</string>
+
+
+    <string name="search_hint">Search songs, artists, albums or playlists</string>
+    <string name="search_start_title">What do you want to hear?</string>
+    <string name="search_start_body">Find anything in your library — offline and instant.</string>
+    <string name="empty_search_title">No results</string>
+    <string name="empty_search_body">Try a different title, artist or album.</string>
+
+
+    <string name="permission_title">Your music lives here</string>
+    <string name="permission_body">Verse needs access to audio files to build your library. The app has no Internet permission; your data never leaves the device.</string>
+    <string name="permission_grant">Allow access</string>
+    <string name="permission_settings">Open settings</string>
+
+
+    <string name="empty_library_title">No music found</string>
+    <string name="empty_library_body">Copy songs to your device and Verse will find them automatically.</string>
+
+
+    <string name="lyrics_not_found_title">No lyrics found for this song</string>
+    <string name="lyrics_not_found_body">Verse checks embedded lyrics and .lrc files next to the track.</string>
+    <string name="lyrics_badge">LYRICS</string>
+    <string name="classification_sfx_probable">PROBABLE SFX</string>
+    <string name="classification_sfx_confirmed">CONFIRMED SFX</string>
+    <string name="classification_edit_probable">PROBABLE EDIT</string>
+    <string name="classification_edit_confirmed">CONFIRMED EDIT</string>
+    <string name="show_lyrics">Show lyrics</string>
+    <string name="hide_lyrics">Hide lyrics</string>
+
+
+    <string name="now_playing">Now playing</string>
+    <string name="play">Play</string>
+    <string name="pause">Pause</string>
+    <string name="next">Next</string>
+    <string name="previous">Previous</string>
+    <string name="shuffle">Shuffle</string>
+    <string name="repeat">Repeat</string>
+    <string name="album_art">Album artwork</string>
+    <string name="unknown_artist">Unknown artist</string>
+    <string name="unknown_album">Unknown album</string>
+
+
+    <string name="action_play">Play</string>
+    <string name="action_play_next">Play next</string>
+    <string name="action_add_queue">Add to queue</string>
+    <string name="action_add_playlist">Add to playlist</string>
+    <string name="action_favorite">Add to favorites</string>
+    <string name="action_unfavorite">Remove from favorites</string>
+    <string name="action_goto_album">Go to album</string>
+    <string name="action_goto_artist">Go to artist</string>
+    <string name="action_remove_from_playlist">Remove from playlist</string>
+    <string name="action_song_info">Song information</string>
+    <string name="action_delete_device">Delete from device</string>
+    <string name="delete_song_title">Delete song</string>
+    <string name="delete_song_confirm">"%1$s" will be moved to trash and can be restored from the Files app within 30 days. (Deletion is permanent on Android 10 and older.)</string>
+
+
+    <string name="info_format">Format</string>
+    <string name="info_duration">Duration</string>
+    <string name="info_year">Year</string>
+    <string name="info_path">Location</string>
+    <string name="info_date_added">Date added</string>
+
+
+    <string name="playlist_new">New playlist</string>
+    <string name="playlist_name_hint">Playlist name</string>
+    <string name="playlist_create">Create</string>
+    <string name="playlist_rename">Rename</string>
+    <string name="playlist_delete">Delete playlist</string>
+    <string name="playlist_delete_confirm">Delete "%1$s" permanently?</string>
+    <string name="playlist_empty_title">This playlist is empty</string>
+    <string name="playlist_empty_body">Long-press a song and choose "Add to playlist" to fill it.</string>
+    <string name="playlists_empty_title">No playlists yet</string>
+    <string name="playlists_empty_body">Create your first playlist and arrange songs in any order.</string>
+    <string name="add_songs">Add songs</string>
+    <string name="cancel">Cancel</string>
+    <string name="delete">Delete</string>
+    <string name="save">Save</string>
+    <string name="done">Done</string>
+
+
+    <string name="home_favorites">Favorites</string>
+
+
+    <string name="queue_title">Queue</string>
+    <string name="queue_empty">Queue is empty</string>
+    <string name="queue_remove">Remove from queue</string>
+
+
+    <string name="sleep_timer">Sleep timer</string>
+    <string name="sleep_off">Off</string>
+    <string name="sleep_minutes">%1$d minutes</string>
+    <string name="sleep_end_of_track">End of track</string>
+    <string name="sleep_remaining">%1$s remaining</string>
+
+
+    <string name="eq_title">Equalizer</string>
+    <string name="eq_bass">Bass boost</string>
+    <string name="eq_unavailable_title">Equalizer unavailable</string>
+    <string name="eq_unavailable_body">This device did not allow the audio effect session. Playback is unaffected.</string>
+
+
+    <string name="favorites_empty_title">No favorites yet</string>
+    <string name="favorites_empty_body">Tap the heart to collect songs you love here.</string>
+
+
+    <string name="music_title">Music</string>
+    <string name="play_all_label">Play all</string>
+    <string name="more_options">More options</string>
+    <string name="menu_rescan">Rescan</string>
+
+
+    <string name="theme_mode_dark">Dark</string>
+    <string name="theme_mode_light">Light</string>
+    <string name="theme_mode_system">System</string>
+    <string name="theme_accent">Accent color</string>
+    <string name="accent_brass">Brass</string>
+    <string name="accent_ocean">Ocean</string>
+    <string name="accent_orchid">Orchid</string>
+    <string name="accent_ember">Ember</string>
+    <string name="accent_sage">Sage</string>
+
+
+    <string name="settings_title">Settings</string>
+    <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_section_library">Library</string>
+    <string name="settings_section_about">About</string>
+    <string name="settings_theme_mode">Theme</string>
+    <string name="settings_rescan_body">Rescan the library from this device</string>
+    <string name="settings_version">Version</string>
+
+
+    <string name="scan_summary">Last scan: %1$d songs · %2$d DSD</string>
+    <string name="scan_failed">The last scan stopped with an error — try again</string>
+    <string name="scan_dsd_blocked">DSD scanning requires “All files access” (see above)</string>
+    <string name="scan_dsd_unreadable">%1$d DSD files were found but COULD NOT BE READ — grant “All files access”</string>
+    <string name="scan_dsd_unparsed">%1$d DSD files were read but could not be parsed (they may be damaged or incomplete)</string>
+    <string name="settings_add_folder_title">Add music folder</string>
+    <string name="settings_add_folder_body">Choose a folder to reliably find its DSD (.dsf/.dff) files across Android versions and permission modes</string>
+    <string name="settings_add_folder_count">%1$d folders added — tap to add another</string>
+    <string name="settings_clear_folders_title">Remove added folders</string>
+    <string name="settings_all_files_title">All files access</string>
+    <string name="settings_all_files_body">Required to discover DSD (.dsf/.dff) files because Android does not classify them as media</string>
+    <string name="blacklist_title">Blacklist</string>
+    <string name="action_blacklist">Add to blacklist</string>
+    <string name="blacklist_blocked_section">Blocked items</string>
+    <string name="blacklist_folders_section">Library folders</string>
+    <string name="blacklist_block_folder">Block folder</string>
+    <string name="blacklist_unblock">Unblock</string>
+    <string name="blacklist_empty_title">Blacklist is empty</string>
+    <string name="blacklist_empty_body">Long-press a song and choose "Add to blacklist," or block a folder below. Blocked items do not appear in the library.</string>
+</resources>
