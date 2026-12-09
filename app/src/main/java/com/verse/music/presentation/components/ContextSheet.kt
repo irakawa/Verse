@@ -68,6 +68,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.verse.music.R
 import com.verse.music.core.util.formatDuration
 import com.verse.music.data.local.AudioTechInfo
+import com.verse.music.data.local.MediaScanner
 import com.verse.music.data.local.TagEdit
 import com.verse.music.domain.model.Song
 import com.verse.music.presentation.theme.VerseColors
@@ -268,7 +269,7 @@ private fun ActionList(
                 onDismiss(); onGotoArtist(song.artistId)
             }
         }
-        run {
+        if (song.isMediaStoreAudio) run {
 
             val context = LocalContext.current
             val ringtoneDoneMsg = stringResource(R.string.ringtone_done)
@@ -295,7 +296,10 @@ private fun ActionList(
                 }
             }
         }
-        SheetAction(Icons.Rounded.Edit, stringResource(R.string.action_edit_tags), onClick = onEditTags)
+        // The tag writer works on file paths; SAF documents have none.
+        if (!song.filePath.startsWith("content:")) {
+            SheetAction(Icons.Rounded.Edit, stringResource(R.string.action_edit_tags), onClick = onEditTags)
+        }
         run {
 
             val context = LocalContext.current
@@ -323,12 +327,14 @@ private fun ActionList(
         SheetAction(Icons.Rounded.Block, stringResource(R.string.action_blacklist)) {
             viewModel.addToBlacklist(song); onDismiss()
         }
-        SheetAction(
-            icon = Icons.Rounded.Delete,
-            label = stringResource(R.string.action_delete_device),
-            tint = VerseColors.Danger,
-            onClick = onRequestDelete,
-        )
+        if (song.isMediaStoreAudio) {
+            SheetAction(
+                icon = Icons.Rounded.Delete,
+                label = stringResource(R.string.action_delete_device),
+                tint = VerseColors.Danger,
+                onClick = onRequestDelete,
+            )
+        }
         Spacer(Modifier.height(8.dp))
     }
 }
@@ -453,8 +459,10 @@ private fun EditTags(
 ) {
     val context = LocalContext.current
     var title by remember { mutableStateOf(song.title) }
-    var artist by remember { mutableStateOf(song.artist) }
-    var album by remember { mutableStateOf(song.album) }
+    // MediaStore's "unknown" marker must not be written into the file as a tag: the field
+    // starts empty, and the writer leaves empty fields untouched.
+    var artist by remember { mutableStateOf(song.artist.takeUnless { it == MediaScanner.UNKNOWN_MEDIA_VALUE }.orEmpty()) }
+    var album by remember { mutableStateOf(song.album.takeUnless { it == MediaScanner.UNKNOWN_MEDIA_VALUE }.orEmpty()) }
     var artworkFile by remember { mutableStateOf<File?>(null) }
     var saving by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()

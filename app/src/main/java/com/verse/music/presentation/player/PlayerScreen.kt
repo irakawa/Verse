@@ -69,6 +69,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -506,16 +507,18 @@ private fun ArtworkStage(
 
 
 
-    val breathScale = if (isPlaying) {
+    // Read only inside graphicsLayer below; reading it in composition would recompose the
+    // stage on every frame.
+    val breathScale: State<Float>? = if (isPlaying) {
         val breath = rememberInfiniteTransition(label = "breath")
         breath.animateFloat(
             initialValue = 1f,
             targetValue = 1.015f,
             animationSpec = infiniteRepeatable(tween(6_000), RepeatMode.Reverse),
             label = "breathScale",
-        ).value
+        )
     } else {
-        1f
+        null
     }
 
 
@@ -546,8 +549,9 @@ private fun ArtworkStage(
                 .fillMaxWidth(0.88f)
                 .aspectRatio(1f)
                 .graphicsLayer {
-                    scaleX = breathScale * pauseScale * beatScale.value
-                    scaleY = breathScale * pauseScale * beatScale.value
+                    val scale = (breathScale?.value ?: 1f) * pauseScale * beatScale.value
+                    scaleX = scale
+                    scaleY = scale
                 }
                 .clickable(onClick = onClick),
         )

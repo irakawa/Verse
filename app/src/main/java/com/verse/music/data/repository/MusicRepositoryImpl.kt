@@ -3,11 +3,13 @@ package com.verse.music.data.repository
 import com.verse.music.data.db.IdModified
 import com.verse.music.data.db.LyricsTextEntity
 import com.verse.music.data.db.SongDao
+import com.verse.music.data.db.SQL_BIND_CHUNK
 import com.verse.music.data.db.SongEntity
 import com.verse.music.data.db.StatsDao
 import com.verse.music.data.db.toDomain
 import com.verse.music.data.classification.AudioClassifier
 import com.verse.music.data.local.ImportedLyricsStore
+import com.verse.music.data.local.EmbeddedLyricsResolver
 import com.verse.music.data.local.LrcParser
 import com.verse.music.data.local.MediaScanner
 import com.verse.music.data.local.ScannedTrack
@@ -16,8 +18,10 @@ import com.verse.music.data.local.TagReader
 import com.verse.music.domain.model.Album
 import com.verse.music.domain.model.Artist
 import com.verse.music.domain.model.LyricsState
+import com.verse.music.domain.model.Lyrics
 import com.verse.music.domain.model.ScanDiagnostics
 import com.verse.music.domain.model.Song
+import com.verse.music.domain.model.textCollator
 import com.verse.music.domain.repository.MusicRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -29,6 +33,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
@@ -57,10 +62,16 @@ class MusicRepositoryImpl @Inject constructor(
     override fun songs(): Flow<List<Song>> =
         dao.songs().map { list -> list.map(SongEntity::toDomain) }.distinctUntilChanged()
 
+    // Filtered in memory: SQLite LIKE is case-insensitive for ASCII only, so a lowercase
+    // query missed titles starting with a non-ASCII capital.
     override fun search(query: String): Flow<List<Song>> =
-        dao.search(escapeLike(query))
-            .map { list -> list.map(SongEntity::toDomain) }
-            .distinctUntilChanged()
+        songs().map { library ->
+            library.filter { song ->
+                song.title.contains(query, ignoreCase = true) ||
+                    song.artist.contains(query, ignoreCase = true) ||
+                    song.album.contains(query, ignoreCase = true)
+            }.sortedWith(compareBy(textCollator(), Song::title))
+        }.distinctUntilChanged().flowOn(Dispatchers.Default)
 
     override fun searchLyrics(query: String): Flow<List<Song>> =
         dao.searchLyrics(escapeLike(query), LYRICS_SEARCH_LIMIT)
@@ -99,7 +110,7 @@ class MusicRepositoryImpl @Inject constructor(
                 durationMs = songs.sumOf { it.durationMs },
                 year = songs.maxOf { it.year },
             )
-        }.sortedBy(Album::title)
+        }.sortedWith(compareBy(textCollator(), Album::title))
     }.distinctUntilChanged()
 
     override fun artists(): Flow<List<Artist>> = songs().map { library ->
@@ -111,7 +122,7 @@ class MusicRepositoryImpl @Inject constructor(
                 albumCount = songs.distinctBy { it.albumId }.size,
                 coverAlbumId = songs.first().albumId,
             )
-        }.sortedBy(Artist::name)
+        }.sortedWith(compareBy(textCollator(), Artist::name))
     }.distinctUntilChanged()
 
     override fun songsByAlbum(albumId: Long): Flow<List<Song>> = songs().map { library ->
@@ -125,7 +136,9 @@ class MusicRepositoryImpl @Inject constructor(
 
     override suspend fun songsByIds(ids: List<Long>): List<Song> {
         if (ids.isEmpty()) return emptyList()
-        val byId = dao.byIds(ids).associateBy(SongEntity::id)
+        val byId = ids.distinct().chunked(SQL_BIND_CHUNK)
+            .flatMap { dao.byIds(it) }
+            .associateBy(SongEntity::id)
         return ids.mapNotNull { byId[it]?.toDomain() }
     }
 
@@ -168,7 +181,7 @@ class MusicRepositoryImpl @Inject constructor(
                     )
                     val withoutLyrics = enriched.filter { it.searchableLyrics == null }
                         .map { it.entity.id }
-                    if (withoutLyrics.isNotEmpty()) dao.deleteLyricsText(withoutLyrics)
+                    withoutLyrics.chunked(SQL_BIND_CHUNK).forEach { dao.deleteLyricsText(it) }
                 }
 
 
@@ -177,13 +190,21 @@ class MusicRepositoryImpl @Inject constructor(
 
                 val libraryVanished = scannedRaw.isEmpty() && known.isNotEmpty()
                 if (!libraryVanished) {
-
-                    val keep = scanned.map { it.id }.ifEmpty { listOf(-1L) }
-                    dao.deleteNotIn(keep)
+                    // Songs on an unmounted volume are absent from the scan but not deleted.
+                    // Their rows stay, so favorites, history and imported lyrics are not pruned.
+                    val scannedIds = scanned.mapTo(HashSet()) { it.id }
+                    val volumeGone = HashMap<String, Boolean>()
+                    val removed = known.values.filter { row ->
+                        row.id !in scannedIds &&
+                            MediaScanner.volumeRootOf(row.filePath)?.let { root ->
+                                volumeGone.getOrPut(root) { scanner.isVolumeUnavailable(root) }
+                            } != true
+                    }.map { it.id }
+                    removed.chunked(SQL_BIND_CHUNK).forEach { dao.deleteByIds(it) }
                     dao.pruneLyricsText()
                     statsDao.pruneHistory()
                     statsDao.pruneFavorites()
-                    importedLyrics.prune(scanned.map { it.id }.toSet())
+                    importedLyrics.prune(scannedIds + known.keys - removed.toSet())
                 }
 
                 if (fullReprocess) settings.setTagScanVersion(TAG_SCAN_VERSION)
@@ -233,14 +254,17 @@ class MusicRepositoryImpl @Inject constructor(
                             }
                         classification.category != com.verse.music.domain.model.AudioCategory.MUSIC ->
                             LyricsState.NONE
-                        info.hasSylt -> LyricsState.SYNCED
-                        info.embeddedLyrics != null ->
-                            if (LrcParser.looksSynced(info.embeddedLyrics)) {
-                                LyricsState.SYNCED
-                            } else {
-                                LyricsState.PLAIN
-                            }
-                        else -> LyricsState.NONE
+                        else -> when (
+                            EmbeddedLyricsResolver.resolve(
+                                info.syltLines,
+                                info.embeddedLyrics,
+                                track.durationMs,
+                            )
+                        ) {
+                            is Lyrics.Synced -> LyricsState.SYNCED
+                            is Lyrics.Plain -> LyricsState.PLAIN
+                            else -> LyricsState.NONE
+                        }
                     }
                     val prev = known[track.id]
                     EnrichedSong(
@@ -273,7 +297,7 @@ class MusicRepositoryImpl @Inject constructor(
 
 
 
-        const val TAG_SCAN_VERSION = 4
+        const val TAG_SCAN_VERSION = 5
 
         private const val LYRICS_SEARCH_LIMIT = 30
         private const val MAX_LYRICS_OFFSET_MS = 10_000

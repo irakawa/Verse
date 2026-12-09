@@ -71,16 +71,32 @@ class TagWriter @Inject constructor(
 
     private fun writeViaCacheCopy(src: File, mediaUri: String, edit: TagEdit): TagWriteResult {
         val work = File(context.cacheDir, "tagwrite_${src.name}")
+        val backup = File(context.cacheDir, "tagbackup_${src.name}")
         return try {
             src.copyTo(work, overwrite = true)
             applyEdit(work, edit)
-
-            val out = context.contentResolver.openOutputStream(mediaUri.toUri(), "rwt")
+            src.copyTo(backup, overwrite = true)
+            val target = mediaUri.toUri()
+            // A SecurityException here must propagate (API 29 turns it into NeedsAccess);
+            // the target has not been touched yet.
+            val out = context.contentResolver.openOutputStream(target, "rwt")
                 ?: return TagWriteResult.Fail
-            out.use { o -> work.inputStream().use { it.copyTo(o) } }
+            try {
+                out.use { o -> work.inputStream().use { it.copyTo(o) } }
+            } catch (t: Throwable) {
+                // "rwt" truncated the target on open, so a partial write leaves the user's
+                // file corrupt. Write the original content back.
+                runCatching {
+                    context.contentResolver.openOutputStream(target, "rwt")?.use { o ->
+                        backup.inputStream().use { it.copyTo(o) }
+                    }
+                }
+                throw t
+            }
             TagWriteResult.Ok
         } finally {
             work.delete()
+            backup.delete()
         }
     }
 

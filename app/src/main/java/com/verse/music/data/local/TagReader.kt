@@ -26,7 +26,8 @@ data class AudioTechInfo(
 
 data class ScanTagInfo(
     val embeddedLyrics: String?,
-    val hasSylt: Boolean,
+    /** Millisecond-format SYLT lines; null when the frame is absent or unreadable. */
+    val syltLines: List<LyricsLine>?,
 
     val replayGainDb: Double?,
 )
@@ -62,7 +63,7 @@ class TagReader @Inject constructor() {
 
     fun readScanInfo(filePath: String): ScanTagInfo = runCatching {
         val file = File(filePath)
-        if (!file.canRead()) return ScanTagInfo(null, false, null)
+        if (!file.canRead()) return ScanTagInfo(null, null, null)
         val audio = AudioFileIO.read(file)
         val tag = audio.tag
 
@@ -70,14 +71,9 @@ class TagReader @Inject constructor() {
 
 
 
-        val hasSylt = (audio as? MP3File)?.iD3v2Tag?.let { id3 ->
-            val frame = when (val f = id3.getFrame("SYLT")) {
-                is AbstractID3v2Frame -> f
-                is List<*> -> f.firstOrNull() as? AbstractID3v2Frame
-                else -> null
-            }
-            (frame?.body as? FrameBodySYLT)?.timeStampFormat == 2
-        } == true
+        val sylt = (audio as? MP3File)?.let { mp3 ->
+            runCatching { syltLines(mp3) }.getOrNull()
+        }
 
 
         var gain: Double? = tag?.let { t ->
@@ -88,8 +84,8 @@ class TagReader @Inject constructor() {
             gain = readMp3ReplayGain(audio)
         }
 
-        ScanTagInfo(embeddedLyrics = lyrics, hasSylt = hasSylt, replayGainDb = gain)
-    }.getOrElse { ScanTagInfo(null, false, null) }
+        ScanTagInfo(embeddedLyrics = lyrics, syltLines = sylt, replayGainDb = gain)
+    }.getOrElse { ScanTagInfo(null, null, null) }
 
     private fun readMp3ReplayGain(mp3: MP3File): Double? = runCatching {
         val id3 = mp3.iD3v2Tag ?: return null
@@ -139,6 +135,10 @@ class TagReader @Inject constructor() {
         if (!file.canRead() || !filePath.endsWith(".mp3", ignoreCase = true)) return null
 
         val mp3 = AudioFileIO.read(file) as? MP3File ?: return null
+        syltLines(mp3)
+    }.getOrNull()
+
+    private fun syltLines(mp3: MP3File): List<LyricsLine>? {
         val id3 = mp3.iD3v2Tag ?: return null
         val frames = when (val f = id3.getFrame("SYLT")) {
             is AbstractID3v2Frame -> listOf(f)
@@ -152,8 +152,8 @@ class TagReader @Inject constructor() {
             val parsed = parseSyltData(data, charsetFor(body.textEncoding.toInt()))
             if (parsed.isNotEmpty()) return parsed
         }
-        null
-    }.getOrNull()
+        return null
+    }
 
     private fun charsetFor(encodingByte: Int): Charset = when (encodingByte) {
         1 -> Charsets.UTF_16

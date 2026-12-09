@@ -153,7 +153,7 @@ class LibraryViewModel @Inject constructor(
 
 
     fun trashSelected(onNeedsSystemConfirm: (IntentSender) -> Unit) {
-        val targets = selectedSongs()
+        val targets = selectedSongs().filter(Song::isMediaStoreAudio)
         if (targets.isEmpty()) return
         viewModelScope.launch(Dispatchers.IO) {
             val uris = targets.map {

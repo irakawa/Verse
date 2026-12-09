@@ -63,6 +63,14 @@ data class Song(
             "content://media/external/audio/media/$id"
         }
 
+    /**
+     * Whether this row exists in the MediaStore audio table. Trash, ringtone and system
+     * write requests address `audio/media/<id>`, which does not identify SAF documents or
+     * DSD files found on the file system.
+     */
+    val isMediaStoreAudio: Boolean
+        get() = !filePath.startsWith("content:") && !isDsd
+
     private val isDsd: Boolean
         get() = filePath.endsWith(".dsf", ignoreCase = true) ||
             filePath.endsWith(".dff", ignoreCase = true)

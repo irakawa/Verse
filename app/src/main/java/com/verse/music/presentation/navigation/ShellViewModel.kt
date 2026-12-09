@@ -40,7 +40,15 @@ class ShellViewModel @Inject constructor(
     }
 
 
+    private var scannedThisSession = false
+
+    /**
+     * Scans once per session. The permission gate calls this again on every activity
+     * recreation; the ViewModel survives those, so the storage walk is not repeated.
+     */
     fun onPermissionGranted() {
+        if (scannedThisSession) return
+        scannedThisSession = true
         viewModelScope.launch { repository.rescan() }
     }
 

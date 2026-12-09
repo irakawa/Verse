@@ -13,17 +13,6 @@ interface SongDao {
     @Query("SELECT * FROM songs")
     fun songs(): Flow<List<SongEntity>>
 
-    @Query(
-        """
-        SELECT * FROM songs
-        WHERE title LIKE '%' || :query || '%' ESCAPE '\'
-           OR artist LIKE '%' || :query || '%' ESCAPE '\'
-           OR album LIKE '%' || :query || '%' ESCAPE '\'
-        ORDER BY title COLLATE NOCASE ASC
-        """,
-    )
-    fun search(query: String): Flow<List<SongEntity>>
-
 
     @Query(
         """
@@ -36,10 +25,14 @@ interface SongDao {
     )
     fun searchLyrics(query: String, limit: Int): Flow<List<SongEntity>>
 
+    /**
+     * Callers chunk by [SQL_BIND_CHUNK]: SQLite on Android 11 and older allows 999 bound
+     * variables per statement, and a longer list fails the query.
+     */
     @Query("SELECT * FROM songs WHERE id IN (:ids)")
     suspend fun byIds(ids: List<Long>): List<SongEntity>
 
-    @Query("SELECT id, dateModified, customPosition, lyricsOffsetMs FROM songs")
+    @Query("SELECT id, dateModified, customPosition, lyricsOffsetMs, filePath FROM songs")
     suspend fun idAndModified(): List<IdModified>
 
     @Upsert
@@ -48,14 +41,16 @@ interface SongDao {
     @Upsert
     suspend fun upsertLyricsText(rows: List<LyricsTextEntity>)
 
+    /** Callers chunk by [SQL_BIND_CHUNK]; see [byIds]. */
     @Query("DELETE FROM lyrics_text WHERE songId IN (:ids)")
     suspend fun deleteLyricsText(ids: List<Long>)
 
     @Query("DELETE FROM lyrics_text WHERE songId NOT IN (SELECT id FROM songs)")
     suspend fun pruneLyricsText()
 
-    @Query("DELETE FROM songs WHERE id NOT IN (:keepIds)")
-    suspend fun deleteNotIn(keepIds: List<Long>)
+    /** Callers chunk by [SQL_BIND_CHUNK]; see [byIds]. */
+    @Query("DELETE FROM songs WHERE id IN (:ids)")
+    suspend fun deleteByIds(ids: List<Long>)
 
     @Query("UPDATE songs SET lyricsState = :state WHERE id = :id")
     suspend fun updateLyricsState(id: Long, state: Int)
@@ -78,4 +73,8 @@ data class IdModified(
     val dateModified: Long,
     val customPosition: Int?,
     val lyricsOffsetMs: Int,
+    val filePath: String,
 )
+
+/** Most ids bound in one statement; leaves headroom below the 999 limit. */
+const val SQL_BIND_CHUNK = 900

@@ -172,7 +172,12 @@ class SongActionsViewModel @Inject constructor(
         onDone: (Boolean) -> Unit,
     ) {
         viewModelScope.launch(Dispatchers.IO) {
-            if (Build.VERSION.SDK_INT >= 30 && !java.io.File(song.filePath).canWrite()) {
+            val writable = java.io.File(song.filePath).canWrite()
+            if (!song.isMediaStoreAudio && !writable) {
+                withContext(Dispatchers.Main) { onDone(false) }
+                return@launch
+            }
+            if (Build.VERSION.SDK_INT >= 30 && !writable) {
                 pendingTagEdit = song to edit
                 val uri = ContentUris.withAppendedId(
                     MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,

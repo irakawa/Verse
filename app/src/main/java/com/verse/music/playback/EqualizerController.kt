@@ -87,7 +87,7 @@ class EqualizerController @Inject constructor(
         val eq = equalizer ?: return
         val prefs = context.eqDataStore.data.first()
         val enabled = prefs[KEY_ENABLED] ?: false
-        eq.enabled = enabled
+        runCatching { eq.enabled = enabled }
         val preset = prefs[KEY_PRESET] ?: -1
         if (preset in 0 until eq.numberOfPresets) {
             runCatching { eq.usePreset(preset.toShort()) }
@@ -129,11 +129,14 @@ class EqualizerController @Inject constructor(
         val eq = equalizer ?: return
         if (preset !in 0 until eq.numberOfPresets) return
         runCatching { eq.usePreset(preset.toShort()) }
+        // Read here: persist runs on the IO dispatcher, by which time a session change may
+        // have released the effect, and a released effect throws.
+        val levels = runCatching {
+            (0 until eq.numberOfBands).map { band -> eq.getBandLevel(band.toShort()).toInt() }
+        }.getOrDefault(emptyList())
         persist { prefs ->
             prefs[KEY_PRESET] = preset
-            for (band in 0 until eq.numberOfBands) {
-                prefs[bandKey(band)] = eq.getBandLevel(band.toShort()).toInt()
-            }
+            levels.forEachIndexed { band, level -> prefs[bandKey(band)] = level }
         }
         publish()
     }

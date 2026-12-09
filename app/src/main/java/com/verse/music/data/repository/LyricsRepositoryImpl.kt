@@ -1,5 +1,6 @@
 package com.verse.music.data.repository
 
+import com.verse.music.data.local.EmbeddedLyricsResolver
 import com.verse.music.data.local.ImportedLyricsStore
 import com.verse.music.data.local.LrcParser
 import com.verse.music.data.local.TagReader
@@ -44,11 +45,10 @@ class LyricsRepositoryImpl @Inject constructor(
 
         if (song.audioCategory != AudioCategory.MUSIC) return Lyrics.NotFound
 
-        tagReader.readSyltLyrics(song.filePath)?.let { return Lyrics.Synced(it) }
-
-        tagReader.readEmbeddedLyrics(song.filePath)?.let { embedded ->
-            return Lyrics.Plain(embedded.trim())
-        }
+        EmbeddedLyricsResolver.fromSylt(tagReader.readSyltLyrics(song.filePath), song.durationMs)
+            ?.let { return it }
+        EmbeddedLyricsResolver.fromText(tagReader.readEmbeddedLyrics(song.filePath), song.durationMs)
+            ?.let { return it }
 
         VersionLrcMatcher.find(song)?.let { resolveLrc(it)?.let { lyrics -> return lyrics } }
 

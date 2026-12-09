@@ -325,9 +325,9 @@ class MediaScanner @Inject constructor(
             id = id,
             title = tag?.title ?: file.nameWithoutExtension,
             artist = tag?.artist ?: UNKNOWN_MEDIA_VALUE,
-            artistId = DSD_UNKNOWN_GROUP_ID,
+            artistId = tag?.artist?.let(::dsdGroupId) ?: DSD_UNKNOWN_GROUP_ID,
             album = tag?.album ?: UNKNOWN_MEDIA_VALUE,
-            albumId = DSD_UNKNOWN_GROUP_ID,
+            albumId = tag?.album?.let(::dsdGroupId) ?: DSD_UNKNOWN_GROUP_ID,
             durationMs = info.durationMs,
             filePath = file.absolutePath,
             mimeType = "audio/x-dsd",
@@ -384,6 +384,31 @@ class MediaScanner @Inject constructor(
         return (1L shl 40) or (h and 0xFF_FFFF_FFFFL)
     }
 
+    /**
+     * Stable, name-derived group id for tagged DSD files, so distinct albums and artists do
+     * not collapse into one row. Negative ids never collide with MediaStore ids or the -1/-2
+     * sentinels.
+     */
+    private fun dsdGroupId(name: String): Long {
+        var h = 1125899906842597L
+        for (ch in name.trim().lowercase()) h = 31 * h + ch.code
+        return -3L - (h and 0xFF_FFFF_FFFFL)
+    }
+
+    /**
+     * A volume counts as unavailable only when its root is missing from the file system and
+     * the system does not report it mounted. If either signal is wrong, the song is treated
+     * as deleted, which is the previous behavior.
+     */
+    fun isVolumeUnavailable(root: String): Boolean {
+        val dir = java.io.File(root)
+        if (dir.exists()) return false
+        return runCatching {
+            android.os.Environment.getExternalStorageState(dir) !=
+                android.os.Environment.MEDIA_MOUNTED
+        }.getOrDefault(false)
+    }
+
     private data class DsdTags(val title: String?, val artist: String?, val album: String?)
 
 
@@ -434,6 +459,22 @@ class MediaScanner @Inject constructor(
     companion object {
 
         const val UNKNOWN_MEDIA_VALUE = "<unknown>"
+
+        /**
+         * "/storage/emulated/0/Music/a.mp3" -> "/storage/emulated/0";
+         * "/storage/1A2B-3C4D/x.flac" -> "/storage/1A2B-3C4D". Null for paths outside a
+         * storage volume, including content URIs.
+         */
+        fun volumeRootOf(path: String): String? {
+            if (!path.startsWith("/storage/")) return null
+            val parts = path.split('/')
+            return when {
+                parts.size > 4 && parts[2] == "emulated" -> "/storage/emulated/${parts[3]}"
+                parts.size > 3 && parts[2] != "emulated" && parts[2].isNotEmpty() ->
+                    "/storage/${parts[2]}"
+                else -> null
+            }
+        }
 
 
         const val DSD_UNKNOWN_GROUP_ID = -2L
