@@ -1,7 +1,33 @@
 package com.verse.music.presentation.navigation
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
+import android.os.Build
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.Role
+import com.verse.music.presentation.components.Atmosphere
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -11,7 +37,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -22,10 +47,6 @@ import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarDefaults
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
@@ -40,7 +61,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
@@ -172,13 +192,24 @@ private fun VerseScaffold(
     val density = LocalDensity.current
     var chromeHeight by remember { mutableStateOf(0.dp) }
 
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(VerseColors.Ink),
-    ) {
-        Row(Modifier.fillMaxSize()) {
-
+    Box(Modifier.fillMaxSize()) {
+        Atmosphere(
+            modifier = Modifier.fillMaxSize(),
+            active = currentRoute != Routes.PLAYER,
+        )
+        Row(
+            Modifier
+                .fillMaxSize()
+                .then(
+                    if (currentRoute == Routes.PLAYER) {
+                        Modifier
+                    } else {
+                        Modifier.windowInsetsPadding(
+                            WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal),
+                        )
+                    },
+                ),
+        ) {
             if (useRail && chromeVisible) {
                 VerseNavigationRail(navController, currentRoute)
             }
@@ -193,115 +224,150 @@ private fun VerseScaffold(
                             .hazeSource(hazeState),
                     )
                 }
-            }
-        }
-
-        if (chromeVisible) {
-            val durationMs by shellViewModel.durationMs.collectAsStateWithLifecycle()
-            Column(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .onSizeChanged { chromeHeight = with(density) { it.height.toDp() } },
-            ) {
-
-                AnimatedVisibility(
-                    visible = currentSong != null,
-                    enter = slideInVertically(VerseMotion.springSoft()) { it } + fadeIn(),
-                    exit = slideOutVertically { it } + fadeOut(),
-                ) {
-                    currentSong?.let { song ->
-                        MiniPlayer(
-                            song = song,
-                            isPlaying = isPlaying,
-                            onPlayPause = shellViewModel::playPause,
-                            onOpen = { navController.navigate(Routes.PLAYER) { launchSingleTop = true } },
-                            containerColor = Color.Transparent,
-                            positionMs = shellViewModel.positionMs,
-                            durationMs = durationMs,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 6.dp)
-                                .clip(MaterialTheme.shapes.large)
-                                .hazeEffect(
-                                    state = hazeState,
-                                    style = HazeMaterials.thin(VerseColors.SurfaceHigh),
-                                ),
-                        )
-                    }
-                }
-                if (!useRail) {
-                    Box(
+                if (chromeVisible && (!useRail || currentSong != null)) {
+                    val durationMs by shellViewModel.durationMs.collectAsStateWithLifecycle()
+                    val glass = if (Build.VERSION.SDK_INT >= 31) {
                         Modifier.hazeEffect(
                             state = hazeState,
-                            style = HazeMaterials.ultraThin(VerseColors.Surface),
-                        ),
+                            style = HazeMaterials.thin(VerseColors.SurfaceHigh),
+                        )
+                    } else {
+                        Modifier.background(VerseColors.SurfaceHigh)
+                    }
+                    Box(
+                        Modifier
+                            .align(Alignment.BottomCenter)
+                            .wrapContentWidth(unbounded = true)
+                            .requiredWidth(with(density) { LocalWindowInfo.current.containerSize.width.toDp() } * 2)
+                            .height(chromeHeight)
+                            .background(
+                                Brush.verticalGradient(
+                                    0f to Color.Transparent,
+                                    0.5f to VerseColors.SkyBottom.copy(alpha = 0.92f),
+                                    1f to VerseColors.SkyBottom,
+                                ),
+                            ),
+                    )
+                    Column(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .onSizeChanged { chromeHeight = with(density) { it.height.toDp() } }
+                            .navigationBarsPadding()
+                            .padding(horizontal = 12.dp, vertical = 8.dp)
+                            .widthIn(max = 560.dp)
+                            .clip(DockShape)
+                            .then(glass)
+                            .border(
+                                width = 1.dp,
+                                brush = if (VerseColors.isDark) {
+                                    Brush.verticalGradient(
+                                        0f to VerseColors.TextPrimary.copy(alpha = 0.14f),
+                                        0.5f to VerseColors.TextPrimary.copy(alpha = 0.04f),
+                                    )
+                                } else {
+                                    SolidColor(VerseColors.Border)
+                                },
+                                shape = DockShape,
+                            ),
                     ) {
-                        VerseNavigationBar(navController, currentRoute)
+                        AnimatedVisibility(
+                            visible = currentSong != null,
+                            enter = expandVertically(VerseMotion.springSoft()) + fadeIn(),
+                            exit = shrinkVertically() + fadeOut(),
+                        ) {
+                            currentSong?.let { song ->
+                                MiniPlayer(
+                                    song = song,
+                                    isPlaying = isPlaying,
+                                    onPlayPause = shellViewModel::playPause,
+                                    onOpen = { navController.navigate(Routes.PLAYER) { launchSingleTop = true } },
+                                    positionMs = shellViewModel.positionMs,
+                                    durationMs = durationMs,
+                                )
+                            }
+                        }
+                        if (!useRail) {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(6.dp),
+                            ) {
+                                DockTab(
+                                    selected = currentRoute == Routes.HOME,
+                                    label = stringResource(R.string.nav_home),
+                                    selectedIcon = Icons.Rounded.Home,
+                                    unselectedIcon = Icons.Outlined.Home,
+                                    modifier = Modifier.weight(1f),
+                                ) { navController.navigateTab(Routes.HOME) }
+                                DockTab(
+                                    selected = currentRoute == Routes.SEARCH,
+                                    label = stringResource(R.string.nav_search),
+                                    selectedIcon = Icons.Rounded.Search,
+                                    unselectedIcon = Icons.Outlined.Search,
+                                    modifier = Modifier.weight(1f),
+                                ) { navController.navigateTab(Routes.SEARCH) }
+                            }
+                        }
                     }
                 }
             }
         }
+
     }
 }
 
+private val DockShape = RoundedCornerShape(24.dp)
+
+@Composable
+private fun DockTab(
+    selected: Boolean,
+    label: String,
+    selectedIcon: ImageVector,
+    unselectedIcon: ImageVector,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val tint by animateColorAsState(
+        targetValue = if (selected) VerseColors.Brass else VerseColors.TextSecondary,
+        animationSpec = tween(VerseMotion.StandardDurationMs),
+        label = "dockTint",
+    )
+    val wash by animateColorAsState(
+        targetValue = if (selected) VerseColors.Brass.copy(alpha = 0.14f) else Color.Transparent,
+        animationSpec = tween(VerseMotion.StandardDurationMs),
+        label = "dockWash",
+    )
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+        modifier = modifier
+            .height(48.dp)
+            .clip(CircleShape)
+            .background(wash)
+            .selectable(selected = selected, role = Role.Tab, onClick = onClick),
+    ) {
+        Icon(
+            imageVector = if (selected) selectedIcon else unselectedIcon,
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(22.dp),
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(text = label, style = MaterialTheme.typography.labelLarge, color = tint)
+    }
+}
 
 @Composable
 private fun VerseNavigationRail(navController: NavHostController, currentRoute: String?) {
-    NavigationRail(containerColor = VerseColors.Surface) {
-        NavigationRailItem(
-            selected = currentRoute == Routes.HOME,
-            onClick = { navController.navigateTab(Routes.HOME) },
-            icon = {
-                Icon(
-                    imageVector = if (currentRoute == Routes.HOME) Icons.Rounded.Home else Icons.Outlined.Home,
-                    contentDescription = null,
-                )
-            },
-            label = { Text(stringResource(R.string.nav_home), style = MaterialTheme.typography.labelMedium) },
-            colors = NavigationRailItemDefaults.colors(
-                selectedIconColor = VerseColors.Brass,
-                selectedTextColor = VerseColors.Brass,
-                unselectedIconColor = VerseColors.TextSecondary,
-                unselectedTextColor = VerseColors.TextSecondary,
-                indicatorColor = VerseColors.SurfaceHigh,
-            ),
-        )
-        NavigationRailItem(
-            selected = currentRoute == Routes.SEARCH,
-            onClick = { navController.navigateTab(Routes.SEARCH) },
-            icon = {
-                Icon(
-                    imageVector = if (currentRoute == Routes.SEARCH) Icons.Rounded.Search else Icons.Outlined.Search,
-                    contentDescription = null,
-                )
-            },
-            label = { Text(stringResource(R.string.nav_search), style = MaterialTheme.typography.labelMedium) },
-            colors = NavigationRailItemDefaults.colors(
-                selectedIconColor = VerseColors.Brass,
-                selectedTextColor = VerseColors.Brass,
-                unselectedIconColor = VerseColors.TextSecondary,
-                unselectedTextColor = VerseColors.TextSecondary,
-                indicatorColor = VerseColors.SurfaceHigh,
-            ),
-        )
-    }
-}
-
-@Composable
-private fun VerseNavigationBar(navController: NavHostController, currentRoute: String?) {
-    NavigationBar(
-
-        containerColor = Color.Transparent,
-        windowInsets = NavigationBarDefaults.windowInsets,
-    ) {
-
-        Tab(
+    NavigationRail(containerColor = Color.Transparent) {
+        RailTab(
             selected = currentRoute == Routes.HOME,
             label = stringResource(R.string.nav_home),
             selectedIcon = Icons.Rounded.Home,
             unselectedIcon = Icons.Outlined.Home,
         ) { navController.navigateTab(Routes.HOME) }
-        Tab(
+        RailTab(
             selected = currentRoute == Routes.SEARCH,
             label = stringResource(R.string.nav_search),
             selectedIcon = Icons.Rounded.Search,
@@ -311,39 +377,29 @@ private fun VerseNavigationBar(navController: NavHostController, currentRoute: S
 }
 
 @Composable
-private fun RowScope.Tab(
+private fun RailTab(
     selected: Boolean,
     label: String,
     selectedIcon: ImageVector,
     unselectedIcon: ImageVector,
     onClick: () -> Unit,
 ) {
-
-    val iconScale by animateFloatAsState(
-        targetValue = if (selected) 1.12f else 1f,
-        animationSpec = VerseMotion.springSnappy(),
-        label = "tabScale",
-    )
-    NavigationBarItem(
+    NavigationRailItem(
         selected = selected,
         onClick = onClick,
         icon = {
             Icon(
                 imageVector = if (selected) selectedIcon else unselectedIcon,
                 contentDescription = null,
-                modifier = Modifier.graphicsLayer {
-                    scaleX = iconScale
-                    scaleY = iconScale
-                },
             )
         },
         label = { Text(label, style = MaterialTheme.typography.labelMedium) },
-        colors = NavigationBarItemDefaults.colors(
+        colors = NavigationRailItemDefaults.colors(
             selectedIconColor = VerseColors.Brass,
             selectedTextColor = VerseColors.Brass,
             unselectedIconColor = VerseColors.TextSecondary,
             unselectedTextColor = VerseColors.TextSecondary,
-            indicatorColor = VerseColors.SurfaceHigh,
+            indicatorColor = VerseColors.Brass.copy(alpha = 0.14f),
         ),
     )
 }
@@ -362,6 +418,18 @@ private fun VerseNavGraph(navController: NavHostController, modifier: Modifier =
         navController = navController,
         startDestination = Routes.HOME,
         modifier = modifier,
+        enterTransition = {
+            fadeIn(tween(VerseMotion.StandardDurationMs)) +
+                slideInVertically(
+                    tween(VerseMotion.StandardDurationMs + 80, easing = VerseMotion.EmphasizedEase),
+                ) { it / 28 }
+        },
+        exitTransition = { fadeOut(tween(VerseMotion.FastDurationMs)) },
+        popEnterTransition = { fadeIn(tween(VerseMotion.StandardDurationMs)) },
+        popExitTransition = {
+            fadeOut(tween(VerseMotion.FastDurationMs)) +
+                slideOutVertically(tween(VerseMotion.StandardDurationMs)) { it / 28 }
+        },
     ) {
         composable(Routes.HOME) {
 

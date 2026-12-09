@@ -18,6 +18,7 @@ import com.verse.music.core.perf.PerfProfile
 import com.verse.music.core.perf.PerfTier
 import com.verse.music.domain.model.AccentTheme
 import com.verse.music.domain.model.ThemeMode
+import com.verse.music.domain.model.ThemeScene
 
 
 val LocalPerfProfile = staticCompositionLocalOf { PerfProfile.forTier(PerfTier.LOW) }
@@ -26,6 +27,7 @@ val LocalPerfProfile = staticCompositionLocalOf { PerfProfile.forTier(PerfTier.L
 fun VerseTheme(
     mode: ThemeMode = ThemeMode.DARK,
     accent: AccentTheme = AccentTheme.BRASS,
+    scene: ThemeScene = ThemeScene.STUDIO,
     content: @Composable () -> Unit,
 ) {
     val systemDark = isSystemInDarkTheme()
@@ -34,31 +36,32 @@ fun VerseTheme(
         ThemeMode.LIGHT -> false
         ThemeMode.SYSTEM -> systemDark
     }
-    val target = remember(isDark, accent) {
-        if (isDark) darkPalette(accent) else lightPalette(accent)
-    }
+    val target = remember(isDark, accent, scene) { paletteFor(scene, isDark, accent) }
 
-
-    val spec = tween<Color>(durationMillis = 450, easing = VerseMotion.EmphasizedEase)
     val palette = VersePalette(
+        scene = target.scene,
         isDark = target.isDark,
-        void = animateColorAsState(target.void, spec, label = "void").value,
-        ink = animateColorAsState(target.ink, spec, label = "ink").value,
-        surface = animateColorAsState(target.surface, spec, label = "surface").value,
-        surfaceHigh = animateColorAsState(target.surfaceHigh, spec, label = "surfaceHigh").value,
-        border = animateColorAsState(target.border, spec, label = "border").value,
-        muted = animateColorAsState(target.muted, spec, label = "muted").value,
-        accent = animateColorAsState(target.accent, spec, label = "accent").value,
-        accentDim = animateColorAsState(target.accentDim, spec, label = "accentDim").value,
-        onAccent = animateColorAsState(target.onAccent, spec, label = "onAccent").value,
-        steel = animateColorAsState(target.steel, spec, label = "steel").value,
-        rose = animateColorAsState(target.rose, spec, label = "rose").value,
-        textPrimary = animateColorAsState(target.textPrimary, spec, label = "textPrimary").value,
-        textEmphasis = animateColorAsState(target.textEmphasis, spec, label = "textEmphasis").value,
-        textSecondary = animateColorAsState(target.textSecondary, spec, label = "textSecondary").value,
-        danger = animateColorAsState(target.danger, spec, label = "danger").value,
+        void = animated(target.void, "void"),
+        ink = animated(target.ink, "ink"),
+        surface = animated(target.surface, "surface"),
+        surfaceHigh = animated(target.surfaceHigh, "surfaceHigh"),
+        border = animated(target.border, "border"),
+        muted = animated(target.muted, "muted"),
+        accent = animated(target.accent, "accent"),
+        accentDim = animated(target.accentDim, "accentDim"),
+        onAccent = animated(target.onAccent, "onAccent"),
+        steel = animated(target.steel, "steel"),
+        rose = animated(target.rose, "rose"),
+        textPrimary = animated(target.textPrimary, "textPrimary"),
+        textEmphasis = animated(target.textEmphasis, "textEmphasis"),
+        textSecondary = animated(target.textSecondary, "textSecondary"),
+        danger = animated(target.danger, "danger"),
+        skyTop = animated(target.skyTop, "skyTop"),
+        skyBottom = animated(target.skyBottom, "skyBottom"),
+        glowA = animated(target.glowA, "glowA"),
+        glowB = animated(target.glowB, "glowB"),
+        particle = animated(target.particle, "particle"),
     )
-
 
     SideEffect { VerseColors.palette.value = palette }
 
@@ -126,3 +129,11 @@ fun VerseTheme(
         )
     }
 }
+
+@Composable
+private fun animated(target: Color, label: String): Color =
+    animateColorAsState(
+        targetValue = target,
+        animationSpec = tween(durationMillis = 600, easing = VerseMotion.EmphasizedEase),
+        label = label,
+    ).value

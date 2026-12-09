@@ -23,6 +23,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -59,10 +61,16 @@ fun SongRow(
         animationSpec = tween(VerseMotion.FastDurationMs),
         label = "rowSelect",
     )
+    val accent = VerseColors.Brass
+    val washAlpha = if (VerseColors.isDark) 0.16f else 0.09f
+    val currentWash = remember(accent, washAlpha) {
+        Brush.horizontalGradient(0f to accent.copy(alpha = washAlpha), 0.75f to Color.Transparent)
+    }
     Surface(
         color = rowColor,
         modifier = modifier
             .height(64.dp)
+            .then(if (isCurrent) Modifier.background(currentWash) else Modifier)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick),
     ) {
         Row(

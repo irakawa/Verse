@@ -258,4 +258,13 @@
     <string name="blacklist_unblock">Unblock</string>
     <string name="blacklist_empty_title">Blacklist is empty</string>
     <string name="blacklist_empty_body">Long-press a song and choose "Add to blacklist," or block a folder below. Blocked items do not appear in the library.</string>
+    <string name="scene_auto">Auto</string>
+    <string name="scene_studio">Studio</string>
+    <string name="scene_winter">Winter</string>
+    <string name="scene_spring">Spring</string>
+    <string name="scene_summer">Summer</string>
+    <string name="scene_autumn">Autumn</string>
+    <string name="atmosphere_effects">Atmosphere effects</string>
+    <string name="atmosphere_effects_body">Snow, leaves and drifting light behind the interface</string>
+    <string name="seek_position">Playback position</string>
 </resources>

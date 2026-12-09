@@ -23,20 +23,13 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import javax.inject.Inject
 
-
-
-
-
-
-
-
-
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @AndroidEntryPoint
 class PlaybackService : MediaSessionService() {
 
     @Inject lateinit var statsRepository: StatsRepository
     @Inject lateinit var audioSessionHolder: AudioSessionHolder
+    @Inject lateinit var playerConnection: dagger.Lazy<PlayerConnection>
 
     private var mediaSession: MediaSession? = null
     private var statsRecorder: PlaybackStatsRecorder? = null
@@ -46,9 +39,7 @@ class PlaybackService : MediaSessionService() {
         super.onCreate()
 
         val renderersFactory = DefaultRenderersFactory(this)
-            .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER)
-
-
+            .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
 
         val extractorsFactory = ExtractorsFactory {
             arrayOf<Extractor>(DsdExtractor()) + DefaultExtractorsFactory().createExtractors()
@@ -64,6 +55,7 @@ class PlaybackService : MediaSessionService() {
                  true,
             )
             .setHandleAudioBecomingNoisy(true)
+            .setWakeMode(C.WAKE_MODE_LOCAL)
             .build()
 
         val statsRecorder = PlaybackStatsRecorder(statsRepository, serviceScope)
@@ -93,21 +85,11 @@ class PlaybackService : MediaSessionService() {
         mediaSession = MediaSession.Builder(this, player)
             .setSessionActivity(sessionActivity)
             .build()
+        playerConnection.get()
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? =
         mediaSession
-
-
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val player = mediaSession?.player
-        when (intent?.action) {
-            ACTION_WIDGET_TOGGLE -> player?.run { if (isPlaying) pause() else play() }
-            ACTION_WIDGET_NEXT -> player?.seekToNextMediaItem()
-            ACTION_WIDGET_PREV -> player?.seekToPreviousMediaItem()
-        }
-        return super.onStartCommand(intent, flags, startId)
-    }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         val player = mediaSession?.player
@@ -117,7 +99,6 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
-
 
         statsRecorder?.flushOnDestroy()
         statsRecorder = null
@@ -131,9 +112,4 @@ class PlaybackService : MediaSessionService() {
         super.onDestroy()
     }
 
-    companion object {
-        const val ACTION_WIDGET_TOGGLE = "com.verse.music.widget.TOGGLE"
-        const val ACTION_WIDGET_NEXT = "com.verse.music.widget.NEXT"
-        const val ACTION_WIDGET_PREV = "com.verse.music.widget.PREV"
-    }
 }

@@ -64,6 +64,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -106,6 +107,10 @@ import com.verse.music.presentation.components.SongRow
 import com.verse.music.presentation.smart.icon
 import com.verse.music.presentation.smart.titleRes
 import com.verse.music.presentation.theme.VerseColors
+import com.verse.music.presentation.theme.labelRes
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlinx.coroutines.launch
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
@@ -179,12 +184,23 @@ fun LibraryScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.padding(start = 20.dp, end = 4.dp, top = 24.dp, bottom = 8.dp),
             ) {
-                Text(
-                    text = stringResource(R.string.music_title),
-                    style = MaterialTheme.typography.displaySmall,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.weight(1f),
-                )
+                Column(Modifier.weight(1f)) {
+                    val today = remember {
+                        SimpleDateFormat("EEEE d MMMM", Locale.getDefault()).format(Date())
+                    }
+                    Text(
+                        text = stringResource(VerseColors.scene.labelRes()) + "  ·  " + today,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = VerseColors.Brass,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = stringResource(R.string.music_title),
+                        style = MaterialTheme.typography.displaySmall,
+                        color = MaterialTheme.colorScheme.onBackground,
+                    )
+                }
                 if (isScanning) {
                     CircularProgressIndicator(
                         strokeWidth = 2.dp,
@@ -207,7 +223,18 @@ fun LibraryScreen(
             selectedTabIndex = tab.ordinal,
             containerColor = Color.Transparent,
             contentColor = VerseColors.Brass,
-            edgePadding = 16.dp,
+            edgePadding = 8.dp,
+            divider = {},
+            indicator = { positions ->
+                Box(
+                    Modifier
+                        .tabIndicatorOffset(positions[tab.ordinal])
+                        .padding(horizontal = 26.dp)
+                        .height(3.dp)
+                        .clip(androidx.compose.foundation.shape.CircleShape)
+                        .background(VerseColors.Brass),
+                )
+            },
         ) {
             LibraryTab.entries.forEach { entry ->
                 Tab(
@@ -780,7 +807,7 @@ private fun AlbumsTab(viewModel: LibraryViewModel, onGotoAlbum: (Long) -> Unit) 
         return
     }
     LazyVerticalGrid(
-        columns = GridCells.Fixed(2),
+        columns = GridCells.Adaptive(156.dp),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = LocalBottomChromeInset.current + 16.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -994,63 +1021,65 @@ private fun PlaylistsTab(
     var showCreate by remember { mutableStateOf(false) }
     var newName by remember { mutableStateOf("") }
 
-    Column(Modifier.fillMaxSize()) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { showCreate = true }
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-        ) {
-            Box(
-                contentAlignment = Alignment.Center,
+    LazyColumn(Modifier.fillMaxSize()) {
+        item(contentType = "action") {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
-                    .size(48.dp)
-                    .clip(MaterialTheme.shapes.small)
-                    .background(VerseColors.SurfaceHigh),
+                    .fillMaxWidth()
+                    .clickable { showCreate = true }
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
             ) {
-                Icon(Icons.Rounded.Add, contentDescription = null, tint = VerseColors.Brass)
-            }
-            Text(
-                text = stringResource(R.string.playlist_new),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(start = 12.dp),
-            )
-        }
-
-
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(64.dp)
-                .clickable(onClick = onGotoFavorites)
-                .padding(horizontal = 16.dp),
-        ) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(MaterialTheme.shapes.small)
-                    .background(VerseColors.SurfaceHigh),
-            ) {
-                Icon(Icons.Rounded.Favorite, contentDescription = null, tint = VerseColors.Rose)
-            }
-            Column(Modifier.padding(start = 12.dp)) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(MaterialTheme.shapes.small)
+                        .background(VerseColors.SurfaceHigh),
+                ) {
+                    Icon(Icons.Rounded.Add, contentDescription = null, tint = VerseColors.Brass)
+                }
                 Text(
-                    text = stringResource(R.string.home_favorites),
+                    text = stringResource(R.string.playlist_new),
                     style = MaterialTheme.typography.titleMedium,
-                )
-                Text(
-                    text = stringResource(R.string.songs_count, favoriteIds.size),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 12.dp),
                 )
             }
         }
+        item(contentType = "action") {
 
 
-        SmartListType.entries.forEach { type ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(64.dp)
+                    .clickable(onClick = onGotoFavorites)
+                    .padding(horizontal = 16.dp),
+            ) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(MaterialTheme.shapes.small)
+                        .background(VerseColors.SurfaceHigh),
+                ) {
+                    Icon(Icons.Rounded.Favorite, contentDescription = null, tint = VerseColors.Rose)
+                }
+                Column(Modifier.padding(start = 12.dp)) {
+                    Text(
+                        text = stringResource(R.string.home_favorites),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Text(
+                        text = stringResource(R.string.songs_count, favoriteIds.size),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+        items(SmartListType.entries, key = { it.name }, contentType = { "smart" }) { type ->
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
@@ -1075,44 +1104,43 @@ private fun PlaylistsTab(
                 )
             }
         }
-
         if (playlists.isEmpty()) {
-            EmptyState(
-                icon = Icons.AutoMirrored.Rounded.QueueMusic,
-                title = stringResource(R.string.playlists_empty_title),
-                body = stringResource(R.string.playlists_empty_body),
-            )
+            item(contentType = "empty") {
+                EmptyState(
+                    icon = Icons.AutoMirrored.Rounded.QueueMusic,
+                    title = stringResource(R.string.playlists_empty_title),
+                    body = stringResource(R.string.playlists_empty_body),
+                )
+            }
         } else {
-            LazyColumn(Modifier.fillMaxSize()) {
-                items(playlists, key = Playlist::id, contentType = { "playlist" }) { playlist ->
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(64.dp)
-                            .clickable { onGotoPlaylist(playlist.id) }
-                            .padding(horizontal = 16.dp),
-                    ) {
-                        CollageArtwork(
-                            albumIds = playlist.coverAlbumIds,
-                            contentDescription = null,
-                            shape = MaterialTheme.shapes.small,
-                            modifier = Modifier.size(48.dp),
+            items(playlists, key = Playlist::id, contentType = { "playlist" }) { playlist ->
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(64.dp)
+                        .clickable { onGotoPlaylist(playlist.id) }
+                        .padding(horizontal = 16.dp),
+                ) {
+                    CollageArtwork(
+                        albumIds = playlist.coverAlbumIds,
+                        contentDescription = null,
+                        shape = MaterialTheme.shapes.small,
+                        modifier = Modifier.size(48.dp),
+                    )
+                    Column(Modifier.padding(start = 12.dp)) {
+                        Text(playlist.name, style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            text = stringResource(R.string.songs_count, playlist.songCount) +
+                                " · " + formatDuration(playlist.durationMs),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        Column(Modifier.padding(start = 12.dp)) {
-                            Text(playlist.name, style = MaterialTheme.typography.titleMedium)
-                            Text(
-                                text = stringResource(R.string.songs_count, playlist.songCount) +
-                                    " · " + formatDuration(playlist.durationMs),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
                     }
                 }
-                item { BottomChromeSpacer() }
             }
         }
+        item { BottomChromeSpacer() }
     }
 
     if (showCreate) {

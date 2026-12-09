@@ -4,6 +4,25 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material.icons.rounded.BlurOn
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.semantics.Role
+import com.verse.music.domain.model.ThemeScene
+import com.verse.music.domain.model.resolved
+import com.verse.music.presentation.theme.VersePalette
+import com.verse.music.presentation.theme.icon
+import com.verse.music.presentation.theme.labelRes
+import com.verse.music.presentation.theme.paletteFor
+import java.util.Calendar
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -55,6 +74,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
@@ -77,6 +98,8 @@ fun SettingsScreen(
     val mode by viewModel.themeMode.collectAsStateWithLifecycle()
     val accent by viewModel.accentTheme.collectAsStateWithLifecycle()
     val isScanning by viewModel.isScanning.collectAsStateWithLifecycle()
+    val scene by viewModel.themeScene.collectAsStateWithLifecycle()
+    val effects by viewModel.atmosphereEffects.collectAsStateWithLifecycle()
 
     Column(
         Modifier
@@ -110,6 +133,13 @@ fun SettingsScreen(
 
             SectionHeader(stringResource(R.string.settings_section_appearance))
 
+            ScenePicker(
+                selected = scene,
+                accent = accent,
+                onSelect = viewModel::setThemeScene,
+            )
+            Spacer(Modifier.height(20.dp))
+
             Text(
                 text = stringResource(R.string.settings_theme_mode),
                 style = MaterialTheme.typography.titleMedium,
@@ -132,21 +162,42 @@ fun SettingsScreen(
                 }
             }
 
-            Text(
-                text = stringResource(R.string.theme_accent),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(top = 20.dp, bottom = 12.dp),
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                AccentTheme.entries.forEach { entry ->
-                    AccentSwatch(
-                        entry = entry,
-                        selected = accent == entry,
-                        onClick = { viewModel.setAccentTheme(entry) },
+            AnimatedVisibility(visible = VerseColors.scene == ThemeScene.STUDIO) {
+                Column {
+                    Text(
+                        text = stringResource(R.string.theme_accent),
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.padding(top = 20.dp, bottom = 12.dp),
                     )
+                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        AccentTheme.entries.forEach { entry ->
+                            AccentSwatch(
+                                entry = entry,
+                                selected = accent == entry,
+                                onClick = { viewModel.setAccentTheme(entry) },
+                            )
+                        }
+                    }
                 }
             }
 
+            Spacer(Modifier.height(8.dp))
+            SettingsRow(
+                icon = Icons.Rounded.BlurOn,
+                title = stringResource(R.string.atmosphere_effects),
+                subtitle = stringResource(R.string.atmosphere_effects_body),
+                onClick = { viewModel.setAtmosphereEffects(!effects) },
+                trailing = {
+                    Switch(
+                        checked = effects,
+                        onCheckedChange = viewModel::setAtmosphereEffects,
+                        colors = SwitchDefaults.colors(
+                            checkedTrackColor = VerseColors.Brass,
+                            checkedThumbColor = VerseColors.OnBrass,
+                        ),
+                    )
+                },
+            )
 
             SectionHeader(stringResource(R.string.settings_section_library))
 
@@ -468,3 +519,103 @@ private fun AccentTheme.labelRes(): Int = when (this) {
     AccentTheme.EMBER -> R.string.accent_ember
     AccentTheme.SAGE -> R.string.accent_sage
 }
+
+@Composable
+private fun ScenePicker(
+    selected: ThemeScene,
+    accent: AccentTheme,
+    onSelect: (ThemeScene) -> Unit,
+) {
+    val month = remember { Calendar.getInstance().get(Calendar.MONTH) + 1 }
+    val isDark = VerseColors.isDark
+    val scroll = rememberScrollState()
+    val stride = with(LocalDensity.current) { 98.dp.roundToPx() }
+    LaunchedEffect(Unit) { scroll.scrollTo((selected.ordinal - 1).coerceAtLeast(0) * stride) }
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(scroll),
+    ) {
+        ThemeScene.entries.forEach { scene ->
+            SceneCard(
+                scene = scene,
+                palette = remember(scene, isDark, accent, month) {
+                    paletteFor(scene.resolved(month), isDark, accent)
+                },
+                selected = scene == selected,
+                onClick = { onSelect(scene) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun SceneCard(
+    scene: ThemeScene,
+    palette: VersePalette,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val shape = MaterialTheme.shapes.medium
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .width(88.dp)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(112.dp)
+                .clip(shape)
+                .background(Brush.verticalGradient(listOf(palette.skyTop, palette.skyBottom)))
+                .drawBehind {
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(palette.glowA, Color.Transparent),
+                            center = Offset(size.width * 0.2f, size.height * 0.12f),
+                            radius = size.width * 0.95f,
+                        ),
+                        radius = size.width * 0.95f,
+                        center = Offset(size.width * 0.2f, size.height * 0.12f),
+                    )
+                    ScenePreviewDots.forEach { (x, y, r) ->
+                        drawCircle(
+                            color = palette.particle.copy(alpha = 0.7f),
+                            radius = r.dp.toPx(),
+                            center = Offset(size.width * x, size.height * y),
+                        )
+                    }
+                }
+                .border(
+                    width = if (selected) 2.dp else 1.dp,
+                    color = if (selected) VerseColors.Brass else palette.border,
+                    shape = shape,
+                ),
+        ) {
+            Icon(
+                imageVector = scene.icon(),
+                contentDescription = null,
+                tint = palette.accent,
+                modifier = Modifier.size(26.dp),
+            )
+        }
+        Text(
+            text = stringResource(scene.labelRes()),
+            style = MaterialTheme.typography.labelMedium,
+            color = if (selected) VerseColors.Brass else VerseColors.TextSecondary,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+    }
+}
+
+private val ScenePreviewDots = listOf(
+    Triple(0.18f, 0.30f, 1.4f),
+    Triple(0.72f, 0.18f, 1.0f),
+    Triple(0.84f, 0.52f, 1.6f),
+    Triple(0.30f, 0.70f, 1.1f),
+    Triple(0.60f, 0.84f, 1.3f),
+    Triple(0.12f, 0.88f, 0.9f),
+)

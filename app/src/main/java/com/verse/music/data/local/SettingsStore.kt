@@ -13,6 +13,7 @@ import com.verse.music.domain.model.AccentTheme
 import com.verse.music.domain.model.SongSort
 import com.verse.music.domain.model.SortMode
 import com.verse.music.domain.model.ThemeMode
+import com.verse.music.domain.model.ThemeScene
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -78,6 +79,26 @@ class SettingsStore @Inject constructor(
             } ?: AccentTheme.BRASS
         }
         .distinctUntilChanged()
+
+    val themeScene: Flow<ThemeScene> = context.settingsDataStore.data
+        .map { prefs ->
+            prefs[KEY_THEME_SCENE]?.let { stored ->
+                ThemeScene.entries.firstOrNull { it.name == stored }
+            } ?: ThemeScene.WINTER
+        }
+        .distinctUntilChanged()
+
+    val atmosphereEffects: Flow<Boolean> = context.settingsDataStore.data
+        .map { prefs -> prefs[KEY_ATMOSPHERE] ?: true }
+        .distinctUntilChanged()
+
+    suspend fun setThemeScene(scene: ThemeScene) {
+        context.settingsDataStore.edit { it[KEY_THEME_SCENE] = scene.name }
+    }
+
+    suspend fun setAtmosphereEffects(enabled: Boolean) {
+        context.settingsDataStore.edit { it[KEY_ATMOSPHERE] = enabled }
+    }
 
     suspend fun setThemeMode(mode: ThemeMode) {
         context.settingsDataStore.edit { it[KEY_THEME_MODE] = mode.name }
@@ -196,6 +217,8 @@ class SettingsStore @Inject constructor(
         val KEY_BLACKLIST = stringSetPreferencesKey("blacklist_paths")
         val KEY_THEME_MODE = stringPreferencesKey("theme_mode")
         val KEY_ACCENT = stringPreferencesKey("accent_theme")
+        val KEY_THEME_SCENE = stringPreferencesKey("theme_scene")
+        val KEY_ATMOSPHERE = booleanPreferencesKey("atmosphere_effects")
         val KEY_TAG_SCAN_VERSION = intPreferencesKey("tag_scan_version")
         val KEY_DSD_FOLDERS = stringSetPreferencesKey("dsd_folders")
         val KEY_QUEUE_IDS = stringPreferencesKey("queue_ids")

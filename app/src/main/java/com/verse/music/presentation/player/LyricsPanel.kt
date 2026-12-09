@@ -90,7 +90,10 @@ fun LyricsPanel(
             }
             is LyricsUiState.Loaded -> when (val lyrics = state.lyrics) {
                 is Lyrics.Synced -> {
-                    SyncedLyrics(lyrics, positionMs, offsetMs, accent, onSeek, onShareLine, beatTick, Modifier.fillMaxSize())
+                    SyncedLyrics(
+                        lyrics, positionMs, offsetMs, accent, onSeek, onShareLine, beatTick,
+                        Modifier.fillMaxSize().padding(top = 40.dp),
+                    )
                     LyricsControls(
                         accent = accent,
                         offsetMs = offsetMs,
@@ -101,7 +104,7 @@ fun LyricsPanel(
                     )
                 }
                 is Lyrics.Plain -> {
-                    PlainLyrics(lyrics.text, Modifier.fillMaxSize())
+                    PlainLyrics(lyrics.text, Modifier.fillMaxSize().padding(top = 40.dp))
                     LyricsControls(
                         accent = accent,
                         offsetMs = null,

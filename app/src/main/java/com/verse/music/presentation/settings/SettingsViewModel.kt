@@ -9,6 +9,7 @@ import com.verse.music.data.backup.ImportResult
 import com.verse.music.data.local.SettingsStore
 import com.verse.music.domain.model.AccentTheme
 import com.verse.music.domain.model.ThemeMode
+import com.verse.music.domain.model.ThemeScene
 import com.verse.music.domain.repository.MusicRepository
 import com.verse.music.playback.PlayerConnection
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -34,6 +35,20 @@ class SettingsViewModel @Inject constructor(
 
     val accentTheme: StateFlow<AccentTheme> = settings.accentTheme
         .stateIn(viewModelScope, SharingStarted.Eagerly, AccentTheme.BRASS)
+
+    val themeScene: StateFlow<ThemeScene> = settings.themeScene
+        .stateIn(viewModelScope, SharingStarted.Eagerly, ThemeScene.WINTER)
+
+    val atmosphereEffects: StateFlow<Boolean> = settings.atmosphereEffects
+        .stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
+    fun setThemeScene(scene: ThemeScene) {
+        viewModelScope.launch { settings.setThemeScene(scene) }
+    }
+
+    fun setAtmosphereEffects(enabled: Boolean) {
+        viewModelScope.launch { settings.setAtmosphereEffects(enabled) }
+    }
 
     val isScanning: StateFlow<Boolean> = repository.isScanning
 

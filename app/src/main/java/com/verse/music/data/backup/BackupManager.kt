@@ -6,6 +6,7 @@ import com.verse.music.data.db.SongDao
 import com.verse.music.data.local.SettingsStore
 import com.verse.music.domain.model.AccentTheme
 import com.verse.music.domain.model.ThemeMode
+import com.verse.music.domain.model.ThemeScene
 import com.verse.music.domain.repository.PlaylistRepository
 import com.verse.music.domain.repository.StatsRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -73,6 +74,8 @@ class BackupManager @Inject constructor(
         val settingsJson = JSONObject().apply {
             put("themeMode", settings.themeMode.first().name)
             put("accent", settings.accentTheme.first().name)
+            put("scene", settings.themeScene.first().name)
+            put("atmosphere", settings.atmosphereEffects.first())
             put("blacklist", JSONArray().apply { settings.blacklist.first().forEach { put(it) } })
         }
 
@@ -139,6 +142,9 @@ class BackupManager @Inject constructor(
                     ?.let { settings.setThemeMode(it) }
                 AccentTheme.entries.firstOrNull { it.name == s.optString("accent") }
                     ?.let { settings.setAccentTheme(it) }
+                ThemeScene.entries.firstOrNull { it.name == s.optString("scene") }
+                    ?.let { settings.setThemeScene(it) }
+                if (s.has("atmosphere")) settings.setAtmosphereEffects(s.optBoolean("atmosphere", true))
                 val blacklist = s.optJSONArray("blacklist") ?: JSONArray()
                 for (i in 0 until blacklist.length()) {
                     blacklist.optString(i).takeIf { it.isNotBlank() }

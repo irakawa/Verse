@@ -25,11 +25,14 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -61,8 +64,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -71,7 +72,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -96,6 +96,8 @@ import com.verse.music.core.util.formatDuration
 import com.verse.music.domain.model.Song
 import com.verse.music.presentation.components.AmbientBackdrop
 import com.verse.music.presentation.components.ArtworkImage
+import com.verse.music.presentation.components.AtmosphereParticles
+import com.verse.music.presentation.components.SeekTrack
 import com.verse.music.presentation.components.PlayPauseIcon
 import com.verse.music.presentation.components.SongContextSheet
 import com.verse.music.presentation.components.rememberArtworkColor
@@ -160,15 +162,12 @@ fun PlayerScreen(
         onDispose { viewModel.stopVisualizer() }
     }
 
-    Box(Modifier.fillMaxSize()) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val wide = maxWidth > maxHeight
         AmbientBackdrop(artworkUri = song?.artworkUri)
+        AtmosphereParticles(strength = 0.8f)
 
-        Column(
-            Modifier
-                .fillMaxSize()
-                .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(horizontal = 24.dp),
-        ) {
+        val topBar: @Composable () -> Unit = {
             PlayerTopBar(
                 album = song?.album.orEmpty(),
                 onBack = onBack,
@@ -176,8 +175,8 @@ fun PlayerScreen(
 
                 onMore = { if (song != null) showContext = true },
             )
-
-
+        }
+        val stage: @Composable (Modifier) -> Unit = { stageModifier ->
             AnimatedContent(
                 targetState = showLyrics,
                 transitionSpec = {
@@ -185,7 +184,7 @@ fun PlayerScreen(
                         .togetherWith(slideOutVertically { -it / 8 } + fadeOut())
                 },
                 label = "stage",
-                modifier = Modifier.weight(1f).fillMaxWidth(),
+                modifier = stageModifier,
             ) { lyricsVisible ->
                 if (lyricsVisible) {
                     LyricsPanel(
@@ -235,9 +234,8 @@ fun PlayerScreen(
                     )
                 }
             }
-
-
-
+        }
+        val controls: @Composable () -> Unit = {
             AnimatedVisibility(
                 visible = !(showLyrics && lyricsFullscreen),
                 enter = fadeIn(tween(VerseMotion.StandardDurationMs)),
@@ -357,6 +355,41 @@ fun PlayerScreen(
             }
             Spacer(Modifier.height(12.dp))
                 }
+            }
+        }
+
+        if (wide) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
+                    .padding(horizontal = 24.dp),
+            ) {
+                topBar()
+                Row(Modifier.weight(1f)) {
+                    stage(Modifier.weight(1f).fillMaxHeight())
+                    Spacer(Modifier.width(24.dp))
+                    Column(
+                        verticalArrangement = Arrangement.Center,
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .verticalScroll(rememberScrollState()),
+                    ) {
+                        controls()
+                    }
+                }
+            }
+        } else {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
+                    .padding(horizontal = 24.dp),
+            ) {
+                topBar()
+                stage(Modifier.weight(1f).fillMaxWidth())
+                controls()
             }
         }
     }
@@ -528,11 +561,12 @@ private fun ArtworkStage(
         label = "pauseScale",
     )
 
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        val side = minOf(maxWidth * 0.88f, maxHeight - 56.dp).coerceAtLeast(0.dp)
         Box(
             Modifier
-                .fillMaxWidth(0.96f)
-                .aspectRatio(1f)
+                .padding(bottom = 48.dp)
+                .size(side * 1.09f)
                 .graphicsLayer { alpha = glowAlpha.value }
                 .background(
                     Brush.radialGradient(
@@ -546,8 +580,8 @@ private fun ArtworkStage(
             contentDescription = stringResource(R.string.album_art),
             shape = MaterialTheme.shapes.large,
             modifier = Modifier
-                .fillMaxWidth(0.88f)
-                .aspectRatio(1f)
+                .padding(bottom = 48.dp)
+                .size(side)
                 .graphicsLayer {
                     val scale = (breathScale?.value ?: 1f) * pauseScale * beatScale.value
                     scaleX = scale
@@ -564,7 +598,7 @@ private fun ArtworkStage(
                 accent = accent,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .fillMaxWidth(0.88f)
+                    .width(side)
                     .height(44.dp)
                     .padding(bottom = 4.dp),
             )
@@ -580,7 +614,6 @@ private fun PlayerSeekBar(
     beatTick: StateFlow<Int>?,
     onSeek: (Long) -> Unit,
 ) {
-
     val flash = remember { Animatable(1f) }
     if (beatTick != null) {
         val tick by beatTick.collectAsStateWithLifecycle()
@@ -591,36 +624,30 @@ private fun PlayerSeekBar(
             }
         }
     }
-
     val position by positionMs.collectAsStateWithLifecycle(initialValue = 0L)
-    val interactionSource = remember { MutableInteractionSource() }
-    val isDragging by interactionSource.collectIsDraggedAsState()
-    var dragFraction by remember { mutableFloatStateOf(0f) }
-
-    val fraction = if (durationMs > 0) {
-        if (isDragging) dragFraction else (position.toFloat() / durationMs).coerceIn(0f, 1f)
-    } else {
-        0f
-    }
+    var dragFraction by remember { mutableStateOf<Float?>(null) }
+    val seekable = durationMs > 0
+    LaunchedEffect(seekable) { if (!seekable) dragFraction = null }
+    val fraction = dragFraction
+        ?: if (durationMs > 0) (position.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
 
     Column {
-        Slider(
-            value = fraction,
-            onValueChange = { dragFraction = it },
-            onValueChangeFinished = {
-                if (durationMs > 0) onSeek((dragFraction * durationMs).toLong())
+        SeekTrack(
+            fraction = fraction,
+            dragging = dragFraction != null,
+            accent = accent,
+            enabled = seekable,
+            label = stringResource(R.string.seek_position),
+            onDrag = { dragFraction = it },
+            onRelease = { released ->
+                onSeek((released * durationMs).toLong())
+                dragFraction = null
             },
-            interactionSource = interactionSource,
-            colors = SliderDefaults.colors(
-                thumbColor = accent,
-                activeTrackColor = accent.copy(alpha = flash.value),
-                inactiveTrackColor = VerseColors.SurfaceHigh,
-            ),
-            modifier = Modifier.fillMaxWidth(),
+            activeAlpha = { flash.value },
         )
-        Row(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
             Text(
-                text = formatDuration(if (isDragging) (dragFraction * durationMs).toLong() else position),
+                text = formatDuration(dragFraction?.let { (it * durationMs).toLong() } ?: position),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f),

@@ -52,80 +52,62 @@ fun MiniPlayer(
     onPlayPause: () -> Unit,
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
-
-    containerColor: Color = VerseColors.SurfaceHigh,
-
     positionMs: Flow<Long>? = null,
     durationMs: Long = 0L,
 ) {
-    Surface(
-        color = containerColor,
-        shape = MaterialTheme.shapes.large,
-        modifier = modifier
+    Column(
+        modifier
             .fillMaxWidth()
-
-            .border(
-                width = 1.dp,
-                brush = Brush.verticalGradient(
-                    0f to VerseColors.TextPrimary.copy(alpha = 0.10f),
-                    0.4f to Color.Transparent,
-                ),
-                shape = MaterialTheme.shapes.large,
-            )
             .clickable(onClick = onOpen),
     ) {
-        Column {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 8.dp),
-            ) {
-                ArtworkImage(
-                    uri = song.artworkUri,
-                    contentDescription = stringResource(R.string.album_art),
-                    shape = MaterialTheme.shapes.small,
-                    modifier = Modifier.size(40.dp),
-                )
-
-                AnimatedContent(
-                    targetState = song,
-                    transitionSpec = {
-                        (slideInVertically(tween(220)) { it / 3 } + fadeIn(tween(220)))
-                            .togetherWith(slideOutVertically(tween(160)) { -it / 3 } + fadeOut(tween(160)))
-                    },
-                    contentKey = { it.id },
-                    label = "miniSong",
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(horizontal = 12.dp),
-                ) { current ->
-                    Column {
-                        Text(
-                            text = current.title,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onBackground,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            text = current.artist,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-                IconButton(onClick = onPlayPause) {
-                    PlayPauseIcon(isPlaying = isPlaying)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(start = 12.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
+        ) {
+            ArtworkImage(
+                uri = song.artworkUri,
+                contentDescription = stringResource(R.string.album_art),
+                shape = MaterialTheme.shapes.medium,
+                modifier = Modifier.size(44.dp),
+            )
+            AnimatedContent(
+                targetState = song,
+                transitionSpec = {
+                    (slideInVertically(tween(220)) { it / 3 } + fadeIn(tween(220)))
+                        .togetherWith(slideOutVertically(tween(160)) { -it / 3 } + fadeOut(tween(160)))
+                },
+                contentKey = { it.id },
+                label = "miniSong",
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 12.dp),
+            ) { current ->
+                Column {
+                    Text(
+                        text = current.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = current.artist,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
-            if (positionMs != null && durationMs > 0) {
-                MiniProgress(positionMs = positionMs, durationMs = durationMs)
+            IconButton(onClick = onPlayPause) {
+                PlayPauseIcon(isPlaying = isPlaying)
             }
+        }
+        if (positionMs != null && durationMs > 0) {
+            MiniProgress(positionMs = positionMs, durationMs = durationMs)
         }
     }
 }
-
 
 @Composable
 private fun MiniProgress(positionMs: Flow<Long>, durationMs: Long) {

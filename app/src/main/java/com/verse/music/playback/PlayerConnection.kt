@@ -19,6 +19,7 @@ import com.verse.music.domain.model.Song
 import com.verse.music.domain.repository.MusicRepository
 import dagger.Lazy
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -28,10 +29,13 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.math.pow
@@ -62,6 +66,8 @@ class PlayerConnection @Inject constructor(
 
 
     private val pendingCommands = mutableListOf<() -> Unit>()
+    private val connected = CompletableDeferred<Unit>()
+    private val widgetSnapshots = MutableStateFlow<WidgetPlayback?>(null)
 
 
 
@@ -106,6 +112,14 @@ class PlayerConnection @Inject constructor(
     private var sleepJob: Job? = null
 
     init {
+        scope.launch(Dispatchers.IO) {
+            widgetSnapshots.filterNotNull().collectLatest { snapshot ->
+                runCatching {
+                    settings.saveWidgetState(snapshot)
+                    VerseWidget().updateAll(context)
+                }
+            }
+        }
         scope.launch {
             val token = SessionToken(context, ComponentName(context, PlaybackService::class.java))
             val mediaController = MediaController.Builder(context, token).buildAsync().await()
@@ -208,6 +222,7 @@ class PlayerConnection @Inject constructor(
             val queued = pendingCommands.toList()
             pendingCommands.clear()
             queued.forEach { it.invoke() }
+            connected.complete(Unit)
         }
     }
 
@@ -221,6 +236,7 @@ class PlayerConnection @Inject constructor(
 
 
         if (c.mediaItemCount != 0) return
+        val resume = c.playWhenReady
 
 
         val byId = songs.indexOfFirst { it.id == saved.currentId }
@@ -229,7 +245,7 @@ class PlayerConnection @Inject constructor(
         c.setMediaItems(songs.map { it.toMediaItem() }, index, position)
         c.shuffleModeEnabled = saved.shuffle
         c.repeatMode = saved.repeatMode
-        c.playWhenReady = false
+        c.playWhenReady = resume
         c.prepare()
     }
 
@@ -298,12 +314,7 @@ class PlayerConnection @Inject constructor(
             artUri = meta?.extras?.getString(EXTRA_VERSE_ART),
             isPlaying = c.isPlaying,
         )
-        scope.launch(Dispatchers.IO) {
-            runCatching {
-                settings.saveWidgetState(snapshot)
-                VerseWidget().updateAll(context)
-            }
-        }
+        widgetSnapshots.value = snapshot
     }
 
     private fun persistState() {
@@ -579,6 +590,15 @@ class PlayerConnection @Inject constructor(
         }
     }
 
+    suspend fun widgetAction(action: String) {
+        withTimeoutOrNull(WIDGET_CONNECT_TIMEOUT_MS) { connected.await() } ?: return
+        when (action) {
+            WIDGET_TOGGLE -> playPause()
+            WIDGET_NEXT -> next()
+            WIDGET_PREVIOUS -> previous()
+        }
+    }
+
     fun seekTo(positionMs: Long) = controller?.seekTo(positionMs) ?: Unit
 
     fun toggleShuffle() {
@@ -647,6 +667,10 @@ class PlayerConnection @Inject constructor(
     companion object {
 
         const val POSITION_TICK_MS = 100L
+        const val WIDGET_TOGGLE = "toggle"
+        const val WIDGET_NEXT = "next"
+        const val WIDGET_PREVIOUS = "previous"
+        private const val WIDGET_CONNECT_TIMEOUT_MS = 8_000L
 
 
         private const val FADE_STEP_MS = 16L

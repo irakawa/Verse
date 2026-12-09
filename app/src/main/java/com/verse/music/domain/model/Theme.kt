@@ -30,3 +30,15 @@ enum class AccentTheme(
 
     SAGE(0xFF10B981, 0xFF064E3B, 0xFF0A0A0F),
 }
+
+enum class ThemeScene { AUTO, STUDIO, WINTER, SPRING, SUMMER, AUTUMN }
+
+fun seasonSceneFor(month: Int): ThemeScene = when (month) {
+    12, 1, 2 -> ThemeScene.WINTER
+    3, 4, 5 -> ThemeScene.SPRING
+    6, 7, 8 -> ThemeScene.SUMMER
+    else -> ThemeScene.AUTUMN
+}
+
+fun ThemeScene.resolved(month: Int): ThemeScene =
+    if (this == ThemeScene.AUTO) seasonSceneFor(month) else this

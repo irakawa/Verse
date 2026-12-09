@@ -17,6 +17,16 @@ import com.verse.music.core.perf.DeviceTierProvider
 import com.verse.music.data.local.SettingsStore
 import com.verse.music.domain.model.AccentTheme
 import com.verse.music.domain.model.ThemeMode
+import com.verse.music.domain.model.ThemeScene
+import com.verse.music.domain.model.resolved
+import com.verse.music.presentation.components.LocalAtmosphereEffects
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.glance.appwidget.updateAll
+import com.verse.music.widget.VerseWidget
+import java.util.Calendar
 import com.verse.music.presentation.navigation.VerseApp
 import com.verse.music.presentation.theme.LocalPerfProfile
 import com.verse.music.presentation.theme.VerseColors
@@ -58,9 +68,23 @@ class MainActivity : ComponentActivity() {
         setContent {
             val mode by settingsStore.themeMode.collectAsState(initial = ThemeMode.DARK)
             val accent by settingsStore.accentTheme.collectAsState(initial = AccentTheme.BRASS)
+            val scene by settingsStore.themeScene.collectAsState(initial = ThemeScene.WINTER)
+            val effects by settingsStore.atmosphereEffects.collectAsState(initial = true)
+            var month by remember { mutableIntStateOf(currentMonth()) }
+            LifecycleResumeEffect(Unit) {
+                month = currentMonth()
+                onPauseOrDispose { }
+            }
 
-            CompositionLocalProvider(LocalPerfProfile provides tierProvider.profile) {
-                VerseTheme(mode = mode, accent = accent) {
+            LaunchedEffect(mode, accent, scene, month) {
+                VerseWidget().updateAll(applicationContext)
+            }
+
+            CompositionLocalProvider(
+                LocalPerfProfile provides tierProvider.profile,
+                LocalAtmosphereEffects provides effects,
+            ) {
+                VerseTheme(mode = mode, accent = accent, scene = scene.resolved(month)) {
 
                     val isDark = VerseColors.isDark
                     LaunchedEffect(isDark) {
@@ -82,4 +106,6 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    private fun currentMonth(): Int = Calendar.getInstance().get(Calendar.MONTH) + 1
 }
