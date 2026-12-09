@@ -37,6 +37,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -301,7 +303,12 @@ private fun AddSongsSheet(
     val selected = remember { mutableStateOf(setOf<Long>()) }
     val candidates = remember(library, existingIds) { library.filter { it.id !in existingIds } }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = VerseColors.Surface) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        contentWindowInsets = { WindowInsets(0.dp) },
+        containerColor = VerseColors.Surface,
+    ) {
         Column(Modifier.navigationBarsPadding()) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,

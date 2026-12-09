@@ -11,6 +11,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.verse.music.data.local.SettingsStore
 import com.verse.music.data.local.AudioTechInfo
+import com.verse.music.data.local.LyricsTextDecoder
 import com.verse.music.data.local.TagEdit
 import com.verse.music.data.local.TagReader
 import com.verse.music.data.local.TagWriteResult
@@ -237,7 +238,7 @@ class SongActionsViewModel @Inject constructor(
         viewModelScope.launch(Dispatchers.IO) {
             val text = runCatching {
                 context.contentResolver.openInputStream(uri)?.use { input ->
-                    input.readBytes().toString(Charsets.UTF_8)
+                    LyricsTextDecoder.decode(input.readBytes())
                 }
             }.getOrNull()
             val ok = !text.isNullOrBlank() && music.importLyrics(song.id, text)

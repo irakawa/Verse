@@ -68,7 +68,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.verse.music.R
 import com.verse.music.core.util.formatDuration
 import com.verse.music.data.local.AudioTechInfo
-import com.verse.music.data.local.MediaScanner
 import com.verse.music.data.local.TagEdit
 import com.verse.music.domain.model.Song
 import com.verse.music.presentation.theme.VerseColors
@@ -461,8 +460,8 @@ private fun EditTags(
     var title by remember { mutableStateOf(song.title) }
     // MediaStore's "unknown" marker must not be written into the file as a tag: the field
     // starts empty, and the writer leaves empty fields untouched.
-    var artist by remember { mutableStateOf(song.artist.takeUnless { it == MediaScanner.UNKNOWN_MEDIA_VALUE }.orEmpty()) }
-    var album by remember { mutableStateOf(song.album.takeUnless { it == MediaScanner.UNKNOWN_MEDIA_VALUE }.orEmpty()) }
+    var artist by remember { mutableStateOf(song.artist.takeUnless { it == Song.UNKNOWN_ARTIST }.orEmpty()) }
+    var album by remember { mutableStateOf(song.album.takeUnless { it == Song.UNKNOWN_ALBUM }.orEmpty()) }
     var artworkFile by remember { mutableStateOf<File?>(null) }
     var saving by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()

@@ -3,6 +3,7 @@ package com.verse.music.data.repository
 import com.verse.music.data.local.EmbeddedLyricsResolver
 import com.verse.music.data.local.ImportedLyricsStore
 import com.verse.music.data.local.LrcParser
+import com.verse.music.data.local.LyricsTextDecoder
 import com.verse.music.data.local.TagReader
 import com.verse.music.domain.model.Lyrics
 import com.verse.music.domain.model.Song
@@ -57,7 +58,7 @@ class LyricsRepositoryImpl @Inject constructor(
 
     private fun resolveLrc(file: File): Lyrics? {
         if (!file.canRead()) return null
-        val text = runCatching { file.readText() }.getOrNull()?.takeIf { it.isNotBlank() } ?: return null
+        val text = runCatching { LyricsTextDecoder.decode(file.readBytes()) }.getOrNull()?.takeIf { it.isNotBlank() } ?: return null
         LrcParser.parse(text)?.let { return Lyrics.Synced(it) }
         return Lyrics.Plain(text.trim())
     }

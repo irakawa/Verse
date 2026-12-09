@@ -4,6 +4,7 @@ import com.verse.music.data.db.FavoriteEntity
 import com.verse.music.data.db.PlayHistoryEntity
 import com.verse.music.data.db.SongEntity
 import com.verse.music.data.db.StatsDao
+import com.verse.music.data.db.orUnknown
 import com.verse.music.data.db.toDomain
 import com.verse.music.domain.model.AlbumPlays
 import com.verse.music.domain.model.ArtistPlays
@@ -72,11 +73,16 @@ class StatsRepositoryImpl @Inject constructor(
 
     override fun topArtists(since: Long, limit: Int): Flow<List<ArtistPlays>> =
         dao.topArtists(since, limit)
-            .map { rows -> rows.map { ArtistPlays(it.artistId, it.name, it.plays) } }
+            .map { rows -> rows.map { ArtistPlays(it.artistId, it.name.orUnknown(Song.UNKNOWN_ARTIST), it.plays) } }
             .distinctUntilChanged()
 
     override fun topAlbums(since: Long, limit: Int): Flow<List<AlbumPlays>> =
         dao.topAlbums(since, limit)
-            .map { rows -> rows.map { AlbumPlays(it.albumId, it.title, it.artist, it.plays) } }
+            .map { rows -> rows.map { AlbumPlays(
+                        it.albumId,
+                        it.title.orUnknown(Song.UNKNOWN_ALBUM),
+                        it.artist.orUnknown(Song.UNKNOWN_ARTIST),
+                        it.plays,
+                    ) } }
             .distinctUntilChanged()
 }

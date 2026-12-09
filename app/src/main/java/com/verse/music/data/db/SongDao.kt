@@ -14,16 +14,8 @@ interface SongDao {
     fun songs(): Flow<List<SongEntity>>
 
 
-    @Query(
-        """
-        SELECT s.* FROM songs s
-        JOIN lyrics_text l ON l.songId = s.id
-        WHERE l.text LIKE '%' || :query || '%' ESCAPE '\'
-        ORDER BY s.title COLLATE NOCASE ASC
-        LIMIT :limit
-        """,
-    )
-    fun searchLyrics(query: String, limit: Int): Flow<List<SongEntity>>
+    @Query("SELECT * FROM lyrics_text")
+    fun lyricsText(): Flow<List<LyricsTextEntity>>
 
     /**
      * Callers chunk by [SQL_BIND_CHUNK]: SQLite on Android 11 and older allows 999 bound

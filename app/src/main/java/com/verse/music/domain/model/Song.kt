@@ -71,6 +71,11 @@ data class Song(
     val isMediaStoreAudio: Boolean
         get() = !filePath.startsWith("content:") && !isDsd
 
+    companion object {
+        const val UNKNOWN_ARTIST = "Unknown artist"
+        const val UNKNOWN_ALBUM = "Unknown album"
+    }
+
     private val isDsd: Boolean
         get() = filePath.endsWith(".dsf", ignoreCase = true) ||
             filePath.endsWith(".dff", ignoreCase = true)

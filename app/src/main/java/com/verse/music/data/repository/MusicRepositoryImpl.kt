@@ -11,6 +11,7 @@ import com.verse.music.data.classification.AudioClassifier
 import com.verse.music.data.local.ImportedLyricsStore
 import com.verse.music.data.local.EmbeddedLyricsResolver
 import com.verse.music.data.local.LrcParser
+import com.verse.music.data.local.LyricsTextDecoder
 import com.verse.music.data.local.MediaScanner
 import com.verse.music.data.local.ScannedTrack
 import com.verse.music.data.local.SettingsStore
@@ -31,6 +32,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
@@ -74,9 +76,14 @@ class MusicRepositoryImpl @Inject constructor(
         }.distinctUntilChanged().flowOn(Dispatchers.Default)
 
     override fun searchLyrics(query: String): Flow<List<Song>> =
-        dao.searchLyrics(escapeLike(query), LYRICS_SEARCH_LIMIT)
-            .map { list -> list.map(SongEntity::toDomain) }
-            .distinctUntilChanged()
+        combine(songs(), dao.lyricsText()) { library, lyrics ->
+            val hits = lyrics
+                .filter { it.text.contains(query, ignoreCase = true) }
+                .mapTo(HashSet()) { it.songId }
+            library.filter { it.id in hits }
+                .sortedWith(compareBy(textCollator(), Song::title))
+                .take(LYRICS_SEARCH_LIMIT)
+        }.distinctUntilChanged().flowOn(Dispatchers.Default)
 
     override suspend fun setLyricsOffset(songId: Long, offsetMs: Int) {
         withContext(Dispatchers.IO) {
@@ -289,7 +296,7 @@ class MusicRepositoryImpl @Inject constructor(
     private fun readLrcFileText(audioPath: String): String? {
         val lrc = File(lrcPathFor(audioPath))
         if (!lrc.canRead()) return null
-        return runCatching { lrc.readText() }.getOrNull()?.takeIf { it.isNotBlank() }
+        return runCatching { LyricsTextDecoder.decode(lrc.readBytes()) }.getOrNull()?.takeIf { it.isNotBlank() }
     }
 
     companion object {
@@ -306,12 +313,6 @@ class MusicRepositoryImpl @Inject constructor(
             blocked.any { entry ->
                 filePath == entry || filePath.startsWith("$entry/")
             }
-
-
-        fun escapeLike(query: String): String = query
-            .replace("\\", "\\\\")
-            .replace("%", "\\%")
-            .replace("_", "\\_")
 
         fun lrcPathFor(audioPath: String): String {
             val dot = audioPath.lastIndexOf('.')

@@ -7,6 +7,7 @@ import androidx.room.PrimaryKey
 import com.verse.music.domain.model.LyricsState
 import com.verse.music.domain.model.AudioCategory
 import com.verse.music.domain.model.ClassificationConfidence
+import com.verse.music.data.local.MediaScanner
 import com.verse.music.domain.model.Song
 
 @Entity(
@@ -55,9 +56,9 @@ data class LyricsTextEntity(
 fun SongEntity.toDomain(): Song = Song(
     id = id,
     title = title,
-    artist = artist,
+    artist = artist.orUnknown(Song.UNKNOWN_ARTIST),
     artistId = artistId,
-    album = album,
+    album = album.orUnknown(Song.UNKNOWN_ALBUM),
     albumId = albumId,
     durationMs = durationMs,
     filePath = filePath,
@@ -76,3 +77,6 @@ fun SongEntity.toDomain(): Song = Song(
         classificationConfidence,
     ) { ClassificationConfidence.HEURISTIC_FLAGGED },
 )
+
+fun String.orUnknown(label: String): String =
+    if (this == MediaScanner.UNKNOWN_MEDIA_VALUE) label else this
