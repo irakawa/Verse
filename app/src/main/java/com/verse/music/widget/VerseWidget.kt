@@ -68,6 +68,7 @@ import com.verse.music.data.local.WidgetPlayback
 import com.verse.music.domain.model.AccentTheme
 import com.verse.music.domain.model.ThemeMode
 import com.verse.music.domain.model.ThemeScene
+import com.verse.music.domain.model.WinterTint
 import com.verse.music.domain.model.resolved
 import com.verse.music.playback.PlayerConnection
 import com.verse.music.presentation.theme.VersePalette
@@ -102,15 +103,17 @@ class VerseWidget : GlanceAppWidget() {
         val initialScene = runCatching { settings.themeScene.first() }.getOrDefault(ThemeScene.WINTER)
         val initialMode = runCatching { settings.themeMode.first() }.getOrDefault(ThemeMode.DARK)
         val initialAccent = runCatching { settings.accentTheme.first() }.getOrDefault(AccentTheme.BRASS)
+        val initialTint = runCatching { settings.winterTint.first() }.getOrDefault(WinterTint.ICE)
 
         provideContent {
             val state by settings.widgetState.collectAsState(initial = initial)
             val scene by settings.themeScene.collectAsState(initial = initialScene)
             val mode by settings.themeMode.collectAsState(initial = initialMode)
             val accent by settings.accentTheme.collectAsState(initial = initialAccent)
-            val palette = remember(scene, mode, accent) {
+            val tint by settings.winterTint.collectAsState(initial = initialTint)
+            val palette = remember(scene, mode, accent, tint) {
                 val month = Calendar.getInstance().get(Calendar.MONTH) + 1
-                paletteFor(scene.resolved(month), isDark(context, mode), accent)
+                paletteFor(scene.resolved(month), isDark(context, mode), accent, tint)
             }
             val size = LocalSize.current
             val backdrop by produceState<Bitmap?>(initialValue = null, size, palette) {

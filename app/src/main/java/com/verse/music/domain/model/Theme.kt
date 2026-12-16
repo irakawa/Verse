@@ -31,7 +31,9 @@ enum class AccentTheme(
     SAGE(0xFF10B981, 0xFF064E3B, 0xFF0A0A0F),
 }
 
-enum class ThemeScene { AUTO, STUDIO, WINTER, SPRING, SUMMER, AUTUMN }
+enum class ThemeScene { AUTO, STUDIO, WINTER, SPRING, SUMMER, AUTUMN, RAIN, AURORA, COSMOS }
+
+enum class WinterTint { ICE, VIOLET }
 
 fun seasonSceneFor(month: Int): ThemeScene = when (month) {
     12, 1, 2 -> ThemeScene.WINTER

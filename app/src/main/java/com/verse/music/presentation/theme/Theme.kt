@@ -19,6 +19,7 @@ import com.verse.music.core.perf.PerfTier
 import com.verse.music.domain.model.AccentTheme
 import com.verse.music.domain.model.ThemeMode
 import com.verse.music.domain.model.ThemeScene
+import com.verse.music.domain.model.WinterTint
 
 
 val LocalPerfProfile = staticCompositionLocalOf { PerfProfile.forTier(PerfTier.LOW) }
@@ -28,6 +29,7 @@ fun VerseTheme(
     mode: ThemeMode = ThemeMode.DARK,
     accent: AccentTheme = AccentTheme.BRASS,
     scene: ThemeScene = ThemeScene.STUDIO,
+    winterTint: WinterTint = WinterTint.ICE,
     content: @Composable () -> Unit,
 ) {
     val systemDark = isSystemInDarkTheme()
@@ -36,7 +38,9 @@ fun VerseTheme(
         ThemeMode.LIGHT -> false
         ThemeMode.SYSTEM -> systemDark
     }
-    val target = remember(isDark, accent, scene) { paletteFor(scene, isDark, accent) }
+    val target = remember(isDark, accent, scene, winterTint) {
+        paletteFor(scene, isDark, accent, winterTint)
+    }
 
     val palette = VersePalette(
         scene = target.scene,

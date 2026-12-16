@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageShader
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -43,6 +44,7 @@ import com.verse.music.presentation.theme.VerseColors
 import java.util.Random
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.floor
 import kotlin.math.sin
 
 val LocalAtmosphereEffects = compositionLocalOf { true }
@@ -180,9 +182,16 @@ private fun ParticleField(scene: ThemeScene, time: FloatState, strength: Float) 
             radius = HALO_UNIT,
         )
     }
+    val isDark = VerseColors.isDark
+    val ribbonA = remember(accent) { ribbonBrush(accent) }
+    val ribbonB = remember(rose) { ribbonBrush(rose) }
     Canvas(Modifier.fillMaxSize()) {
         val t = time.floatValue
         when (scene) {
+            ThemeScene.RAIN -> drawRain(field, t, primary, strength)
+            ThemeScene.AURORA ->
+                drawAurora(field, t, primary, ribbonA, ribbonB, if (isDark) strength else strength * 0.5f)
+            ThemeScene.COSMOS -> drawCosmos(field, t, primary, halo, strength)
             ThemeScene.WINTER -> drawSnow(field, t, primary, halo, strength)
             ThemeScene.SPRING -> drawBlossom(field, t, primary, accent, strength)
             ThemeScene.SUMMER -> drawFireflies(field, t, primary, halo, strength)
@@ -206,6 +215,9 @@ private fun countFor(scene: ThemeScene): Int = when (scene) {
     ThemeScene.SPRING -> 30
     ThemeScene.SUMMER -> 18
     ThemeScene.AUTUMN -> 12
+    ThemeScene.RAIN -> 38
+    ThemeScene.AURORA -> 16
+    ThemeScene.COSMOS -> 44
     ThemeScene.STUDIO, ThemeScene.AUTO -> 16
 }
 
@@ -390,6 +402,127 @@ private fun DrawScope.drawMotes(seeds: ParticleSeeds, t: Float, color: Color, st
     }
 }
 
+private fun ribbonBrush(color: Color): Brush = Brush.verticalGradient(
+    0f to color.copy(alpha = 0f),
+    0.72f to color,
+    1f to color.copy(alpha = 0f),
+    startY = 0f,
+    endY = RIBBON_UNIT,
+)
+
+private fun DrawScope.drawRain(seeds: ParticleSeeds, t: Float, color: Color, strength: Float) {
+    val unit = 1.dp.toPx()
+    val margin = 40f * unit
+    val spanY = size.height + margin * 2f
+    val spanX = size.width + margin * 2f
+    for (i in 0 until seeds.count) {
+        val depth = seeds.depth[i]
+        val length = (7f + 13f * depth) * unit
+        val fall = (380f + 520f * depth) * unit
+        val px = wrap(seeds.x[i] * spanX - fall * RAIN_SLANT * t, spanX) - margin
+        val py = wrap(seeds.y[i] * spanY + fall * t, spanY) - margin
+        drawLine(
+            color = color.copy(alpha = (0.07f + 0.17f * depth) * strength),
+            start = Offset(px, py),
+            end = Offset(px - length * RAIN_SLANT, py + length),
+            strokeWidth = (0.8f + 0.6f * depth) * unit,
+            cap = StrokeCap.Round,
+        )
+    }
+}
+
+private fun DrawScope.drawRibbon(
+    brush: Brush,
+    t: Float,
+    baseline: Float,
+    phase: Float,
+    alpha: Float,
+) {
+    val column = size.width / RIBBON_COLUMNS
+    val band = size.height * 0.34f
+    for (k in 0 until RIBBON_COLUMNS) {
+        val u = k.toFloat() / RIBBON_COLUMNS
+        val wave = sin(u * 10f + t * 0.11f + phase) + 0.5f * sin(u * 22f - t * 0.07f + phase)
+        val shimmer = 0.6f + 0.4f * sin(u * 7.7f + t * 0.31f + phase * 1.7f)
+        val left = floor(k * column)
+        withTransform({
+            translate(left, size.height * (baseline + 0.045f * wave))
+            scale(1f, band / RIBBON_UNIT, Offset.Zero)
+        }) {
+            drawRect(
+                brush = brush,
+                topLeft = Offset.Zero,
+                size = Size(floor((k + 1) * column) - left, RIBBON_UNIT),
+                alpha = alpha * shimmer,
+            )
+        }
+    }
+}
+
+private fun DrawScope.drawAurora(
+    seeds: ParticleSeeds,
+    t: Float,
+    star: Color,
+    ribbonA: Brush,
+    ribbonB: Brush,
+    strength: Float,
+) {
+    drawRibbon(ribbonA, t, 0.02f, 0f, 0.30f * strength)
+    drawRibbon(ribbonB, t * 0.8f, 0.12f, 2.1f, 0.17f * strength)
+    val unit = 1.dp.toPx()
+    for (i in 0 until seeds.count) {
+        val depth = seeds.depth[i]
+        val glow = 0.5f + 0.5f * sin(t * (0.3f + 0.8f * seeds.trait[i]) + seeds.phase[i])
+        drawCircle(
+            color = star.copy(alpha = (0.10f + 0.4f * depth * glow) * strength),
+            radius = (0.6f + 0.9f * depth) * unit,
+            center = Offset(seeds.x[i] * size.width, seeds.y[i] * size.height),
+        )
+    }
+}
+
+private fun DrawScope.drawCosmos(
+    seeds: ParticleSeeds,
+    t: Float,
+    color: Color,
+    halo: Brush,
+    strength: Float,
+) {
+    val unit = 1.dp.toPx()
+    for (i in 0 until seeds.count) {
+        val depth = seeds.depth[i] * seeds.depth[i]
+        val glow = 0.5f + 0.5f * sin(t * (0.4f + 1.2f * seeds.trait[i]) + seeds.phase[i])
+        val alpha = (0.14f + 0.5f * depth * glow) * strength
+        val radius = (0.5f + 1.2f * depth) * unit
+        val center = Offset(seeds.x[i] * size.width, seeds.y[i] * size.height)
+        if (depth > 0.6f) drawHalo(halo, center, radius * 4f, alpha * 0.5f)
+        drawCircle(color.copy(alpha = alpha), radius, center)
+    }
+
+    val cycle = floor(t / METEOR_PERIOD)
+    val progress = (t - cycle * METEOR_PERIOD) / METEOR_SECONDS
+    if (progress < 1f) {
+        val startX = size.width * (0.35f + 0.6f * hash(cycle, 12.9898f))
+        val startY = size.height * (0.04f + 0.28f * hash(cycle, 78.233f))
+        val reach = size.width * 0.38f
+        val headX = startX - reach * 0.87f * progress
+        val headY = startY + reach * 0.5f * progress
+        val tail = reach * 0.16f
+        drawLine(
+            color = color.copy(alpha = 0.6f * sin(progress * 3.1415927f) * strength),
+            start = Offset(headX + tail * 0.87f, headY - tail * 0.5f),
+            end = Offset(headX, headY),
+            strokeWidth = 1.3f * unit,
+            cap = StrokeCap.Round,
+        )
+    }
+}
+
+private fun hash(seed: Float, salt: Float): Float {
+    val value = sin(seed * salt + 4.1f) * 43758.547f
+    return value - floor(value)
+}
+
 private fun leafPath(): Path = Path().apply {
     moveTo(0f, -1f)
     cubicTo(0.72f, -0.55f, 0.62f, 0.45f, 0f, 1f)
@@ -399,4 +532,9 @@ private fun leafPath(): Path = Path().apply {
 
 private const val TWO_PI = 6.2831855f
 private const val HALO_UNIT = 64f
+private const val RIBBON_UNIT = 100f
+private const val RIBBON_COLUMNS = 96
+private const val RAIN_SLANT = 0.18f
+private const val METEOR_PERIOD = 11f
+private const val METEOR_SECONDS = 0.9f
 private const val STILL_FRAME_SECONDS = 40f

@@ -18,6 +18,7 @@ import com.verse.music.data.local.SettingsStore
 import com.verse.music.domain.model.AccentTheme
 import com.verse.music.domain.model.ThemeMode
 import com.verse.music.domain.model.ThemeScene
+import com.verse.music.domain.model.WinterTint
 import com.verse.music.domain.model.resolved
 import com.verse.music.presentation.components.LocalAtmosphereEffects
 import androidx.compose.runtime.mutableIntStateOf
@@ -69,6 +70,7 @@ class MainActivity : ComponentActivity() {
             val mode by settingsStore.themeMode.collectAsState(initial = ThemeMode.DARK)
             val accent by settingsStore.accentTheme.collectAsState(initial = AccentTheme.BRASS)
             val scene by settingsStore.themeScene.collectAsState(initial = ThemeScene.WINTER)
+            val winterTint by settingsStore.winterTint.collectAsState(initial = WinterTint.ICE)
             val effects by settingsStore.atmosphereEffects.collectAsState(initial = true)
             var month by remember { mutableIntStateOf(currentMonth()) }
             LifecycleResumeEffect(Unit) {
@@ -76,7 +78,7 @@ class MainActivity : ComponentActivity() {
                 onPauseOrDispose { }
             }
 
-            LaunchedEffect(mode, accent, scene, month) {
+            LaunchedEffect(mode, accent, scene, winterTint, month) {
                 VerseWidget().updateAll(applicationContext)
             }
 
@@ -84,7 +86,12 @@ class MainActivity : ComponentActivity() {
                 LocalPerfProfile provides tierProvider.profile,
                 LocalAtmosphereEffects provides effects,
             ) {
-                VerseTheme(mode = mode, accent = accent, scene = scene.resolved(month)) {
+                VerseTheme(
+                    mode = mode,
+                    accent = accent,
+                    scene = scene.resolved(month),
+                    winterTint = winterTint,
+                ) {
 
                     val isDark = VerseColors.isDark
                     LaunchedEffect(isDark) {

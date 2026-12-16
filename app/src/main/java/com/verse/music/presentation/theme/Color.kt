@@ -4,6 +4,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.Color
 import com.verse.music.domain.model.AccentTheme
 import com.verse.music.domain.model.ThemeScene
+import com.verse.music.domain.model.WinterTint
 
 data class VersePalette(
     val scene: ThemeScene,
@@ -30,11 +31,22 @@ data class VersePalette(
     val particle: Color,
 )
 
-fun paletteFor(scene: ThemeScene, isDark: Boolean, accent: AccentTheme): VersePalette = when (scene) {
-    ThemeScene.WINTER -> if (isDark) winterNight else winterDay
+fun paletteFor(
+    scene: ThemeScene,
+    isDark: Boolean,
+    accent: AccentTheme,
+    winterTint: WinterTint = WinterTint.ICE,
+): VersePalette = when (scene) {
+    ThemeScene.WINTER -> when (winterTint) {
+        WinterTint.ICE -> if (isDark) winterNight else winterDay
+        WinterTint.VIOLET -> if (isDark) winterVioletNight else winterVioletDay
+    }
     ThemeScene.SPRING -> if (isDark) springNight else springDay
     ThemeScene.SUMMER -> if (isDark) summerNight else summerDay
     ThemeScene.AUTUMN -> if (isDark) autumnNight else autumnDay
+    ThemeScene.RAIN -> if (isDark) rainNight else rainDay
+    ThemeScene.AURORA -> if (isDark) auroraNight else auroraDay
+    ThemeScene.COSMOS -> if (isDark) cosmosNight else cosmosDay
     ThemeScene.STUDIO, ThemeScene.AUTO -> if (isDark) studioNight(accent) else studioDay(accent)
 }
 
@@ -286,6 +298,206 @@ private val autumnDay = VersePalette(
     glowA = Color(0xFFF0C488),
     glowB = Color(0xFFE2D2A0),
     particle = Color(0xFFC98A2E),
+)
+
+private val winterVioletNight = VersePalette(
+    scene = ThemeScene.WINTER,
+    isDark = true,
+    void = Color(0xFF0B0912),
+    ink = Color(0xFF110E1A),
+    surface = Color(0xFF1A1626),
+    surfaceHigh = Color(0xFF241E34),
+    border = Color(0xFF332B48),
+    muted = Color(0xFF574A72),
+    accent = Color(0xFFC4B0FF),
+    accentDim = Color(0xFF7A5FC0),
+    onAccent = Color(0xFF120A24),
+    steel = Color(0xFFA79CC2),
+    rose = Color(0xFFF08FB4),
+    textPrimary = Color(0xFFEAE6F5),
+    textEmphasis = Color(0xFFF7F4FC),
+    textSecondary = Color(0xFFA79CC2),
+    danger = Color(0xFFF06A6E),
+    skyTop = Color(0xFF231A3E),
+    skyBottom = Color(0xFF0B0912),
+    glowA = Color(0xFF4A3590),
+    glowB = Color(0xFF2E4A82),
+    particle = Color(0xFFEDE6FB),
+)
+
+private val winterVioletDay = VersePalette(
+    scene = ThemeScene.WINTER,
+    isDark = false,
+    void = Color(0xFFEAE6F4),
+    ink = Color(0xFFF5F2FA),
+    surface = Color(0xFFFCFBFE),
+    surfaceHigh = Color(0xFFE4DEF1),
+    border = Color(0xFFCFC7E2),
+    muted = Color(0xFFA39AB8),
+    accent = Color(0xFF5B3FA8),
+    accentDim = Color(0xFFBDA8F0),
+    onAccent = Color(0xFFFBF8FF),
+    steel = Color(0xFF665C82),
+    rose = Color(0xFFB83A62),
+    textPrimary = Color(0xFF1B1628),
+    textEmphasis = Color(0xFF0E0A18),
+    textSecondary = Color(0xFF57506E),
+    danger = Color(0xFFC0303A),
+    skyTop = Color(0xFFE2DAF4),
+    skyBottom = Color(0xFFF8F6FC),
+    glowA = Color(0xFFC9B8F0),
+    glowB = Color(0xFFBFD0F2),
+    particle = Color(0xFF9C8CC8),
+)
+
+private val rainNight = VersePalette(
+    scene = ThemeScene.RAIN,
+    isDark = true,
+    void = Color(0xFF080B0D),
+    ink = Color(0xFF0D1215),
+    surface = Color(0xFF151C20),
+    surfaceHigh = Color(0xFF1D262B),
+    border = Color(0xFF2A363C),
+    muted = Color(0xFF495B63),
+    accent = Color(0xFF7FD6CF),
+    accentDim = Color(0xFF3E8F8A),
+    onAccent = Color(0xFF061413),
+    steel = Color(0xFF8FA6AC),
+    rose = Color(0xFFEE8F9A),
+    textPrimary = Color(0xFFE4ECEE),
+    textEmphasis = Color(0xFFF2F8F9),
+    textSecondary = Color(0xFF8FA6AC),
+    danger = Color(0xFFF06A6E),
+    skyTop = Color(0xFF17262C),
+    skyBottom = Color(0xFF080B0D),
+    glowA = Color(0xFF24525A),
+    glowB = Color(0xFF2D3A52),
+    particle = Color(0xFFBFE0E6),
+)
+
+private val rainDay = VersePalette(
+    scene = ThemeScene.RAIN,
+    isDark = false,
+    void = Color(0xFFE4EBEC),
+    ink = Color(0xFFF1F5F6),
+    surface = Color(0xFFFBFDFD),
+    surfaceHigh = Color(0xFFDCE6E8),
+    border = Color(0xFFC4D2D5),
+    muted = Color(0xFF93A6AA),
+    accent = Color(0xFF12605C),
+    accentDim = Color(0xFF86CFC9),
+    onAccent = Color(0xFFF5FFFE),
+    steel = Color(0xFF566C71),
+    rose = Color(0xFFB83A52),
+    textPrimary = Color(0xFF142023),
+    textEmphasis = Color(0xFF0A1416),
+    textSecondary = Color(0xFF4C6065),
+    danger = Color(0xFFC0303A),
+    skyTop = Color(0xFFDAE6E8),
+    skyBottom = Color(0xFFF5F9F9),
+    glowA = Color(0xFFB0D6D6),
+    glowB = Color(0xFFC6D0E6),
+    particle = Color(0xFF6F97A0),
+)
+
+private val auroraNight = VersePalette(
+    scene = ThemeScene.AURORA,
+    isDark = true,
+    void = Color(0xFF06090F),
+    ink = Color(0xFF0A0F18),
+    surface = Color(0xFF121925),
+    surfaceHigh = Color(0xFF1A2333),
+    border = Color(0xFF273247),
+    muted = Color(0xFF45566E),
+    accent = Color(0xFF7CE8A8),
+    accentDim = Color(0xFF2F9D6C),
+    onAccent = Color(0xFF04140C),
+    steel = Color(0xFF8CA2BA),
+    rose = Color(0xFFF08FC0),
+    textPrimary = Color(0xFFE4ECF4),
+    textEmphasis = Color(0xFFF3F8FC),
+    textSecondary = Color(0xFF8CA2BA),
+    danger = Color(0xFFF06A6E),
+    skyTop = Color(0xFF0F1E33),
+    skyBottom = Color(0xFF06090F),
+    glowA = Color(0xFF1F6A5A),
+    glowB = Color(0xFF4A3A8A),
+    particle = Color(0xFFD8F5EA),
+)
+
+private val auroraDay = VersePalette(
+    scene = ThemeScene.AURORA,
+    isDark = false,
+    void = Color(0xFFE3EEEC),
+    ink = Color(0xFFF1F7F6),
+    surface = Color(0xFFFBFEFD),
+    surfaceHigh = Color(0xFFDAE9E6),
+    border = Color(0xFFC2D6D2),
+    muted = Color(0xFF92AAA5),
+    accent = Color(0xFF0C6147),
+    accentDim = Color(0xFF7FDDBB),
+    onAccent = Color(0xFFF4FFFB),
+    steel = Color(0xFF54706B),
+    rose = Color(0xFFB03A78),
+    textPrimary = Color(0xFF13211F),
+    textEmphasis = Color(0xFF091513),
+    textSecondary = Color(0xFF4A625E),
+    danger = Color(0xFFC0303A),
+    skyTop = Color(0xFFD8ECE8),
+    skyBottom = Color(0xFFF6FAF9),
+    glowA = Color(0xFFA8E0CC),
+    glowB = Color(0xFFCFC8F0),
+    particle = Color(0xFF5FA890),
+)
+
+private val cosmosNight = VersePalette(
+    scene = ThemeScene.COSMOS,
+    isDark = true,
+    void = Color(0xFF08060F),
+    ink = Color(0xFF0E0A17),
+    surface = Color(0xFF181223),
+    surfaceHigh = Color(0xFF221A31),
+    border = Color(0xFF322644),
+    muted = Color(0xFF5A466F),
+    accent = Color(0xFFF291CF),
+    accentDim = Color(0xFFB0508C),
+    onAccent = Color(0xFF1C0716),
+    steel = Color(0xFFB8A4C4),
+    rose = Color(0xFFFF8FA0),
+    textPrimary = Color(0xFFEFE7F2),
+    textEmphasis = Color(0xFFFAF4FB),
+    textSecondary = Color(0xFFB8A4C4),
+    danger = Color(0xFFF06A6E),
+    skyTop = Color(0xFF1D1236),
+    skyBottom = Color(0xFF08060F),
+    glowA = Color(0xFF7A2C6E),
+    glowB = Color(0xFF2B3A8C),
+    particle = Color(0xFFF6E9FF),
+)
+
+private val cosmosDay = VersePalette(
+    scene = ThemeScene.COSMOS,
+    isDark = false,
+    void = Color(0xFFF4E6EF),
+    ink = Color(0xFFFBF2F7),
+    surface = Color(0xFFFFFBFD),
+    surfaceHigh = Color(0xFFEEDCE8),
+    border = Color(0xFFDCC6D4),
+    muted = Color(0xFFB39AAA),
+    accent = Color(0xFF962670),
+    accentDim = Color(0xFFF0A0D0),
+    onAccent = Color(0xFFFFF6FB),
+    steel = Color(0xFF7C5C70),
+    rose = Color(0xFFC02F4E),
+    textPrimary = Color(0xFF26141F),
+    textEmphasis = Color(0xFF160A12),
+    textSecondary = Color(0xFF6C5062),
+    danger = Color(0xFFC0303A),
+    skyTop = Color(0xFFF4DCEA),
+    skyBottom = Color(0xFFFDF7FA),
+    glowA = Color(0xFFF0BFDD),
+    glowB = Color(0xFFC8CDF4),
+    particle = Color(0xFFC078A8),
 )
 
 object VerseColors {

@@ -18,8 +18,14 @@ A scene is a palette plus its atmosphere. `ThemeScene` values are persisted and 
 | Spring | Leaf `#A8DC8C` | `#256126` | tumbling petals, rising pollen |
 | Summer | Coral `#FF9A6C` | `#9E3212` | pulsing fireflies |
 | Autumn | Burnt orange `#F09A5C` | `#863C0D` | turning leaves |
+| Rain | Teal `#7FD6CF` | `#12605C` | thin slanted streaks |
+| Aurora | Mint `#7CE8A8` | `#0C6147` | two slow light curtains, faint stars |
+| Cosmos | Magenta `#F291CF` | `#962670` | twinkling stars, a rare meteor |
 
 - **Winter** is the default scene on a fresh install.
+- Winter has two tints, Ice and Violet (`#C4B0FF` night, `#5B3FA8` day); the choice is persisted as
+  `WinterTint` and shown in Settings only while Winter is active.
+- Rain, Aurora and Cosmos are moods, not seasons: Auto never selects them.
 - **Auto** follows the calendar with meteorological seasons: December to February is Winter,
   March to May Spring, June to August Summer, September to November Autumn.
 - Every scene has a night and a day palette; the Dark / Light / System mode picks between them.

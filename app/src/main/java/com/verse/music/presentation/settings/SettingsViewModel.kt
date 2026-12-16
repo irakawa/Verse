@@ -10,6 +10,7 @@ import com.verse.music.data.local.SettingsStore
 import com.verse.music.domain.model.AccentTheme
 import com.verse.music.domain.model.ThemeMode
 import com.verse.music.domain.model.ThemeScene
+import com.verse.music.domain.model.WinterTint
 import com.verse.music.domain.repository.MusicRepository
 import com.verse.music.playback.PlayerConnection
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -41,6 +42,13 @@ class SettingsViewModel @Inject constructor(
 
     val atmosphereEffects: StateFlow<Boolean> = settings.atmosphereEffects
         .stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
+    val winterTint: StateFlow<WinterTint> = settings.winterTint
+        .stateIn(viewModelScope, SharingStarted.Eagerly, WinterTint.ICE)
+
+    fun setWinterTint(tint: WinterTint) {
+        viewModelScope.launch { settings.setWinterTint(tint) }
+    }
 
     fun setThemeScene(scene: ThemeScene) {
         viewModelScope.launch { settings.setThemeScene(scene) }

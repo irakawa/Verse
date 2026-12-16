@@ -21,4 +21,18 @@ class ThemeSceneTest {
         assertEquals(ThemeScene.WINTER, ThemeScene.WINTER.resolved(month = 7))
         assertEquals(ThemeScene.STUDIO, ThemeScene.STUDIO.resolved(month = 1))
     }
+
+    @Test fun `auto only ever resolves to a season`() {
+        val seasons = setOf(ThemeScene.WINTER, ThemeScene.SPRING, ThemeScene.SUMMER, ThemeScene.AUTUMN)
+
+        (1..12).forEach { month -> assert(ThemeScene.AUTO.resolved(month) in seasons) }
+    }
+
+    @Test fun `persisted names keep their order`() {
+        assertEquals(
+            listOf("AUTO", "STUDIO", "WINTER", "SPRING", "SUMMER", "AUTUMN", "RAIN", "AURORA", "COSMOS"),
+            ThemeScene.entries.map { it.name },
+        )
+        assertEquals(listOf("ICE", "VIOLET"), WinterTint.entries.map { it.name })
+    }
 }

@@ -14,6 +14,7 @@ import com.verse.music.domain.model.SongSort
 import com.verse.music.domain.model.SortMode
 import com.verse.music.domain.model.ThemeMode
 import com.verse.music.domain.model.ThemeScene
+import com.verse.music.domain.model.WinterTint
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -91,6 +92,18 @@ class SettingsStore @Inject constructor(
     val atmosphereEffects: Flow<Boolean> = context.settingsDataStore.data
         .map { prefs -> prefs[KEY_ATMOSPHERE] ?: true }
         .distinctUntilChanged()
+
+    val winterTint: Flow<WinterTint> = context.settingsDataStore.data
+        .map { prefs ->
+            prefs[KEY_WINTER_TINT]?.let { stored ->
+                WinterTint.entries.firstOrNull { it.name == stored }
+            } ?: WinterTint.ICE
+        }
+        .distinctUntilChanged()
+
+    suspend fun setWinterTint(tint: WinterTint) {
+        context.settingsDataStore.edit { it[KEY_WINTER_TINT] = tint.name }
+    }
 
     suspend fun setThemeScene(scene: ThemeScene) {
         context.settingsDataStore.edit { it[KEY_THEME_SCENE] = scene.name }
@@ -218,6 +231,7 @@ class SettingsStore @Inject constructor(
         val KEY_THEME_MODE = stringPreferencesKey("theme_mode")
         val KEY_ACCENT = stringPreferencesKey("accent_theme")
         val KEY_THEME_SCENE = stringPreferencesKey("theme_scene")
+        val KEY_WINTER_TINT = stringPreferencesKey("winter_tint")
         val KEY_ATMOSPHERE = booleanPreferencesKey("atmosphere_effects")
         val KEY_TAG_SCAN_VERSION = intPreferencesKey("tag_scan_version")
         val KEY_DSD_FOLDERS = stringSetPreferencesKey("dsd_folders")

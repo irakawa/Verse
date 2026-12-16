@@ -17,6 +17,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.semantics.Role
 import com.verse.music.domain.model.ThemeScene
+import com.verse.music.domain.model.WinterTint
 import com.verse.music.domain.model.resolved
 import com.verse.music.presentation.theme.VersePalette
 import com.verse.music.presentation.theme.icon
@@ -99,6 +100,7 @@ fun SettingsScreen(
     val accent by viewModel.accentTheme.collectAsStateWithLifecycle()
     val isScanning by viewModel.isScanning.collectAsStateWithLifecycle()
     val scene by viewModel.themeScene.collectAsStateWithLifecycle()
+    val winterTint by viewModel.winterTint.collectAsStateWithLifecycle()
     val effects by viewModel.atmosphereEffects.collectAsStateWithLifecycle()
 
     Column(
@@ -136,6 +138,7 @@ fun SettingsScreen(
             ScenePicker(
                 selected = scene,
                 accent = accent,
+                winterTint = winterTint,
                 onSelect = viewModel::setThemeScene,
             )
             Spacer(Modifier.height(20.dp))
@@ -158,6 +161,35 @@ fun SettingsScreen(
                         ),
                     ) {
                         Text(stringResource(entry.labelRes()))
+                    }
+                }
+            }
+
+            AnimatedVisibility(visible = VerseColors.scene == ThemeScene.WINTER) {
+                Column {
+                    Text(
+                        text = stringResource(R.string.winter_tint),
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.padding(top = 20.dp, bottom = 12.dp),
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        WinterTint.entries.forEach { entry ->
+                            val preview = remember(entry) {
+                                paletteFor(ThemeScene.WINTER, true, accent, entry)
+                            }
+                            TintSwatch(
+                                color = preview.accent,
+                                checkColor = preview.onAccent,
+                                label = stringResource(
+                                    when (entry) {
+                                        WinterTint.ICE -> R.string.winter_tint_ice
+                                        WinterTint.VIOLET -> R.string.winter_tint_violet
+                                    },
+                                ),
+                                selected = winterTint == entry,
+                                onClick = { viewModel.setWinterTint(entry) },
+                            )
+                        }
                     }
                 }
             }
@@ -524,6 +556,7 @@ private fun AccentTheme.labelRes(): Int = when (this) {
 private fun ScenePicker(
     selected: ThemeScene,
     accent: AccentTheme,
+    winterTint: WinterTint,
     onSelect: (ThemeScene) -> Unit,
 ) {
     val month = remember { Calendar.getInstance().get(Calendar.MONTH) + 1 }
@@ -540,8 +573,8 @@ private fun ScenePicker(
         ThemeScene.entries.forEach { scene ->
             SceneCard(
                 scene = scene,
-                palette = remember(scene, isDark, accent, month) {
-                    paletteFor(scene.resolved(month), isDark, accent)
+                palette = remember(scene, isDark, accent, winterTint, month) {
+                    paletteFor(scene.resolved(month), isDark, accent, winterTint)
                 },
                 selected = scene == selected,
                 onClick = { onSelect(scene) },
@@ -619,3 +652,39 @@ private val ScenePreviewDots = listOf(
     Triple(0.60f, 0.84f, 1.3f),
     Triple(0.12f, 0.88f, 0.9f),
 )
+
+@Composable
+private fun TintSwatch(
+    color: Color,
+    checkColor: Color,
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(44.dp)
+                .background(color, CircleShape)
+                .border(
+                    width = if (selected) 2.dp else 0.dp,
+                    color = if (selected) MaterialTheme.colorScheme.onBackground else Color.Transparent,
+                    shape = CircleShape,
+                ),
+        ) {
+            if (selected) {
+                Icon(imageVector = Icons.Rounded.Check, contentDescription = null, tint = checkColor)
+            }
+        }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = if (selected) VerseColors.Brass else VerseColors.TextSecondary,
+            modifier = Modifier.padding(top = 4.dp),
+        )
+    }
+}

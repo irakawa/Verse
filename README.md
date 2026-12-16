@@ -22,7 +22,8 @@ session. Embedded or sidecar lyrics follow the song in real time, and library ed
 - Includes an equalizer, visualizer, sleep timer, playback speed, home-screen widget and launcher
   shortcuts.
 - Changes with the season: winter, spring, summer and autumn scenes follow the calendar or can be
-  picked by hand, each with a night and a day palette and a quiet particle atmosphere.
+  picked by hand, alongside Rain, Aurora and Cosmos. Each has a night and a day palette and a quiet
+  particle atmosphere.
 - Tracks listening statistics and builds smart lists such as recently played, most played and never
   played.
 - Edits tags and artwork, shares lyric cards, creates and restores local backups, and moves supported
